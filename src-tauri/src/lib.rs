@@ -8,6 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use nozzle_harness::acp::Models;
 use nozzle_harness::agents::{self, AgentInfo};
+use nozzle_harness::clients::{self, CheckedClient, Client, ClientDraft};
 use nozzle_harness::connections::{self, ConnectionDraft, ConnectionInfo, Preset};
 use nozzle_harness::artifacts::write_mesh;
 use nozzle_harness::events::{HarnessEvent, JobRequest};
@@ -121,6 +122,24 @@ async fn save_connection(app: AppHandle, draft: ConnectionDraft) -> Result<Conne
 async fn forget_connection(app: AppHandle, id: String) -> Result<(), String> {
     let dir = data_dir(&app)?;
     off_main(move || connections::remove(&dir, &id)).await
+}
+
+#[tauri::command]
+async fn list_clients(app: AppHandle) -> Result<Vec<Client>, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || Ok(clients::list(&dir))).await
+}
+
+#[tauri::command]
+async fn save_client(app: AppHandle, draft: ClientDraft) -> Result<CheckedClient, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || clients::add(&dir, draft)).await
+}
+
+#[tauri::command]
+async fn forget_client(app: AppHandle, id: String) -> Result<(), String> {
+    let dir = data_dir(&app)?;
+    off_main(move || clients::remove(&dir, &id)).await
 }
 
 #[tauri::command]
@@ -273,6 +292,9 @@ pub fn run() {
             list_connections,
             save_connection,
             forget_connection,
+            list_clients,
+            save_client,
+            forget_client,
             model_checks,
             set_model_checks,
             export_mesh,

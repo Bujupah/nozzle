@@ -91,6 +91,39 @@ export function devBridge(root: string): Plugin {
       middlewares.use("/__nozzle/checks", handle(() => ["--checks"]));
       middlewares.use("/__nozzle/set-checks", handle((body) => ["--set-checks", String((JSON.parse(body) as { checks: number }).checks)]));
       middlewares.use("/__nozzle/forget-connection", handle((body) => ["--forget-connection", agentId(body)]));
+      middlewares.use("/__nozzle/clients", handle(() => ["--clients"]));
+      middlewares.use("/__nozzle/forget-client", handle((body) => ["--forget-client", agentId(body)]));
+      middlewares.use("/__nozzle/save-client", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end();
+          return;
+        }
+        let body = "";
+        req.setEncoding("utf8");
+        req.on("data", (chunk: string) => {
+          body += chunk;
+        });
+        req.on("end", () => {
+          const child = spawn(binary, ["--save-client", "--data", dataDir], {
+            cwd: tmpdir(),
+            env: { ...process.env, NOZZLE_KEY_FILE: path.join(dataDir, "keys.json") },
+          });
+          child.stdin.end(`${body}\n`);
+          let output = "";
+          let errors = "";
+          child.stdout.on("data", (chunk) => {
+            output += chunk;
+          });
+          child.stderr.on("data", (chunk) => {
+            errors += chunk;
+          });
+          child.on("close", (code) => {
+            res.statusCode = code === 0 ? 200 : 500;
+            res.end(code === 0 ? output : errors.trim());
+          });
+        });
+      });
       middlewares.use("/__nozzle/save-connection", (req, res) => {
         if (req.method !== "POST") {
           res.statusCode = 405;

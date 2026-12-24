@@ -11,14 +11,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, PasswordField } from "@/components/ui/password-input";
 import {
+  forgetClient,
   forgetConnection,
+  listClients,
   listConnections,
   listPresets,
   modelChecks,
+  saveClient,
   saveConnection,
   setModelChecks,
 } from "@/lib/backend";
-import type { ConnectionInfo, Preset, Protocol } from "@/lib/types";
+import type { AcpClient, ConnectionInfo, Preset, Protocol } from "@/lib/types";
 
 const CUSTOM: Preset = {
   id: "custom",
@@ -50,14 +53,20 @@ export function Settings({
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [clients, setClients] = useState<AcpClient[]>([]);
+  const [clientName, setClientName] = useState("");
+  const [clientCommand, setClientCommand] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [clientError, setClientError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
-    void Promise.all([listPresets(), listConnections(), modelChecks()])
-      .then(([found, saved, count]) => {
+    void Promise.all([listPresets(), listConnections(), listClients(), modelChecks()])
+      .then(([found, saved, added, count]) => {
         setPresets(found);
         setConnections(saved);
+        setClients(added);
         setChecks(count);
         localStorage.setItem("nozzle.checks", String(count));
       })
@@ -121,6 +130,33 @@ export function Settings({
     }
   };
 
+  const addClient = async () => {
+    setChecking(true);
+    setClientError(null);
+    try {
+      await saveClient({ name: clientName, command: clientCommand });
+      setClientName("");
+      setClientCommand("");
+      setClients(await listClients());
+      onChanged();
+    } catch (err) {
+      setClientError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const removeClient = async (id: string) => {
+    setError(null);
+    try {
+      await forgetClient(id);
+      setClients(await listClients());
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const changeChecks = async (count: number) => {
     setChecks(count);
     localStorage.setItem("nozzle.checks", String(count));
@@ -138,7 +174,7 @@ export function Settings({
         <div>
           <DialogTitle className="text-lg font-semibold">Settings</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-muted-foreground">
-            Add a model with an API key. The key stays in the system keychain.
+            Add a model with an API key, or another ACP client by its command. The key stays in the system keychain.
           </DialogDescription>
         </div>
 
@@ -219,6 +255,48 @@ export function Settings({
           </Button>
         </div>
 
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <div>
+            <p className="text-sm font-medium">ACP client</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              Add another agent by the command that starts it, for example gemini --acp. Nozzle checks the command and its models before saving it.
+            </p>
+          </div>
+          {clients.length > 0 ? (
+            <ul className="flex flex-col gap-1">
+              {clients.map((client) => (
+                <li key={client.id} className="flex items-center gap-2 rounded-xl bg-muted/60 px-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{client.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{client.command}</span>
+                  </span>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => void removeClient(client.id)}>
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <Field label="Name">
+            <Input
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              placeholder="Optional"
+            />
+          </Field>
+          <Field label="Command">
+            <Input
+              value={clientCommand}
+              onChange={(e) => setClientCommand(e.target.value)}
+              placeholder="gemini --acp"
+              spellCheck={false}
+            />
+          </Field>
+          <Button type="button" disabled={checking} onClick={() => void addClient()}>
+            {checking ? "Checking" : "Add ACP client"}
+          </Button>
+        </div>
+
         <Field label="How many times a model may revise its part">
           <select
             className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm outline-none"
@@ -241,6 +319,19 @@ export function Settings({
           Done
         </DialogClose>
       </DialogContent>
+
+      <Dialog open={clientError !== null} onOpenChange={(open) => !open && setClientError(null)}>
+        <DialogBackdrop className="fixed inset-0 z-50 bg-black/20" />
+        <DialogContent className="fixed top-1/2 left-1/2 z-50 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-2xl bg-card p-5 shadow-panel outline-none">
+          <DialogTitle className="text-lg font-semibold">This ACP client was not added</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed text-muted-foreground">
+            {clientError}
+          </DialogDescription>
+          <DialogClose className="self-end text-sm text-muted-foreground hover:text-foreground">
+            Close
+          </DialogClose>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

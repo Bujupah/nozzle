@@ -68,7 +68,7 @@ export function AgentMenu({ agents: state, disabled }: { agents: Agents; disable
         ))}
         {agents?.length === 0 ? (
           <p className="px-2 py-1.5 text-xs leading-snug text-muted-foreground">
-            Install a coding agent, or add a model with an API key in Settings.
+            Install a coding agent, or add an ACP client or a model in Settings.
           </p>
         ) : null}
 
