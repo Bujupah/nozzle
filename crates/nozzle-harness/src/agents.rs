@@ -5,8 +5,11 @@ use std::process::Stdio;
 use serde::{Deserialize, Serialize};
 
 use crate::acp::{AcpError, Launch, Models, Session};
+use crate::chat::{self, Chat};
+use crate::connections::{self, Connection};
 use crate::programs::{self, behind_shim, find_node, path_with, search_path};
 use crate::stop::Stop;
+use crate::talk::Talk;
 
 const NO_NODE: &str = "it needs a working Node.js, which was not found";
 
@@ -28,8 +31,8 @@ pub enum AgentState {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AgentInfo {
-    pub id: &'static str,
-    pub name: &'static str,
+    pub id: String,
+    pub name: String,
     pub state: AgentState,
 }
 
@@ -148,14 +151,15 @@ const KNOWN: [Known; 7] = [
     },
 ];
 
-/// Agents installed on this computer. `data_dir` is where adapters are kept.
+/// Agents installed on this computer, then the model services the user added.
+/// `data_dir` is where adapters and connections are kept.
 pub fn installed(data_dir: &Path) -> Vec<AgentInfo> {
-    KNOWN
+    let mut agents: Vec<AgentInfo> = KNOWN
         .iter()
         .filter(|known| programs::find(known.program).is_some())
         .map(|known| AgentInfo {
-            id: known.id,
-            name: known.name,
+            id: known.id.into(),
+            name: known.name.into(),
             state: match &known.adapter {
                 Some(adapter) if !adapter_entry(data_dir, known, adapter).is_file() => {
                     AgentState::NeedsAdapter
@@ -163,11 +167,22 @@ pub fn installed(data_dir: &Path) -> Vec<AgentInfo> {
                 _ => AgentState::Ready,
             },
         })
-        .collect()
+        .collect();
+    agents.extend(connections::load(data_dir).connections.into_iter().filter(connections::ready).map(
+        |connection| AgentInfo {
+            id: connection.id,
+            name: connection.name,
+            state: AgentState::Ready,
+        },
+    ));
+    agents
 }
 
-pub fn name(id: &str) -> &str {
-    KNOWN.iter().find(|k| k.id == id).map_or(id, |k| k.name)
+pub fn name(id: &str, data_dir: &Path) -> String {
+    if let Some(known) = KNOWN.iter().find(|k| k.id == id) {
+        return known.name.into();
+    }
+    connections::get(data_dir, id).map(|c| c.name).unwrap_or_else(|| id.into())
 }
 
 /// Starts an agent and opens a session with it.
@@ -176,7 +191,10 @@ pub fn connect(
     data_dir: &Path,
     cwd: &Path,
     stop: &Stop,
-) -> Result<Session, AcpError> {
+) -> Result<Box<dyn Talk>, AcpError> {
+    if let Some(connection) = connections::get(data_dir, &choice.id) {
+        return open_chat(connection, choice.model.clone(), stop).map(|chat| Box::new(chat) as Box<dyn Talk>);
+    }
     let known = known(&choice.id).map_err(AcpError::Failed)?;
     let explain = |e: AcpError| match e {
         AcpError::Stopped => AcpError::Stopped,
@@ -191,17 +209,23 @@ pub fn connect(
     if let Some(model) = &choice.model {
         session.set_model(model).map_err(explain)?;
     }
-    Ok(session)
+    Ok(Box::new(session))
+}
+
+fn open_chat(connection: Connection, model: Option<String>, stop: &Stop) -> Result<Chat, AcpError> {
+    Chat::open(connection, model, stop.clone())
 }
 
 /// Asks an agent which models it offers. This does not send it a prompt.
 pub fn models(id: &str, data_dir: &Path) -> Result<Models, AcpError> {
-    let choice = AgentChoice {
-        id: id.into(),
-        model: None,
-    };
+    if let Some(connection) = connections::get(data_dir, id) {
+        let key = crate::keys::load(&connection.id).map_err(AcpError::Failed)?;
+        return chat::list_models(&connection, key.as_deref(), &Stop::default());
+    }
     let cwd = workspace(data_dir).map_err(|e| AcpError::Failed(e.to_string()))?;
-    connect(&choice, data_dir, &cwd, &Stop::default()).map(|session| session.models.clone())
+    let known = known(id).map_err(AcpError::Failed)?;
+    let launch = launch(known, data_dir)?;
+    Session::start(&launch, &cwd, Stop::default()).map(|session| session.models.clone())
 }
 
 /// An empty folder, so agents have no project files to look at.

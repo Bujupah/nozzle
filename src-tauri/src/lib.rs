@@ -8,6 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use nozzle_harness::acp::Models;
 use nozzle_harness::agents::{self, AgentInfo};
+use nozzle_harness::connections::{self, ConnectionDraft, ConnectionInfo, Preset};
 use nozzle_harness::artifacts::write_mesh;
 use nozzle_harness::events::{HarnessEvent, JobRequest};
 use nozzle_harness::mesh::{MeshBuffers, TriMesh};
@@ -95,6 +96,41 @@ async fn agent_models(app: AppHandle, id: String) -> Result<Models, String> {
 async fn set_up_agent(app: AppHandle, id: String) -> Result<(), String> {
     let dir = data_dir(&app)?;
     off_main(move || agents::install_adapter(&id, &dir)).await
+}
+
+#[tauri::command]
+fn list_presets() -> Vec<Preset> {
+    connections::PRESETS.to_vec()
+}
+
+#[tauri::command]
+async fn list_connections(app: AppHandle) -> Result<Vec<ConnectionInfo>, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || Ok(connections::list(&dir))).await
+}
+
+#[tauri::command]
+async fn save_connection(app: AppHandle, draft: ConnectionDraft) -> Result<ConnectionInfo, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || connections::put(&dir, draft)).await
+}
+
+#[tauri::command]
+async fn forget_connection(app: AppHandle, id: String) -> Result<(), String> {
+    let dir = data_dir(&app)?;
+    off_main(move || connections::remove(&dir, &id)).await
+}
+
+#[tauri::command]
+async fn model_checks(app: AppHandle) -> Result<u32, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || Ok(connections::load(&dir).checks)).await
+}
+
+#[tauri::command]
+async fn set_model_checks(app: AppHandle, checks: u32) -> Result<u32, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || connections::set_checks(&dir, checks).map(|s| s.checks)).await
 }
 
 /// Keeps a copy of a model file so that parts can import it, and returns its name.
@@ -211,6 +247,12 @@ pub fn run() {
             list_agents,
             agent_models,
             set_up_agent,
+            list_presets,
+            list_connections,
+            save_connection,
+            forget_connection,
+            model_checks,
+            set_model_checks,
             export_mesh,
             keep_model,
             reveal_path

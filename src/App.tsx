@@ -1,4 +1,4 @@
-import { FolderOpen, Plus } from "lucide-react";
+import { FolderOpen, Plus, Settings as SettingsIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BedMenu } from "@/components/BedMenu";
 import { Composer } from "@/components/Composer";
@@ -6,6 +6,7 @@ import { DropZone } from "@/components/DropZone";
 import { Examples } from "@/components/Examples";
 import { HistoryMenu } from "@/components/HistoryMenu";
 import { type ExportState, Inspector } from "@/components/Inspector";
+import { Settings } from "@/components/Settings";
 import { Stage } from "@/components/Stage";
 import { Thread } from "@/components/Thread";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export default function App() {
   const { versions } = session;
   const stage = useStage(session.id, versions, current, draft);
   const [exported, setExported] = useState<ExportState>({ status: "idle" });
+  const [settings, setSettings] = useState(false);
   const composer = useRef<HTMLTextAreaElement>(null);
   const opener = useRef<HTMLInputElement>(null);
   const started = session.turns.length > 0;
@@ -141,6 +143,16 @@ export default function App() {
         onDelete={(id) => void part.removeSession(id)}
       />
       <span data-tauri-drag-region className={cn("h-full", started && "flex-1")} />
+      <Tip label="Settings" shortcut="mod+,">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setSettings(true)}
+          aria-label="Settings"
+        >
+          <SettingsIcon />
+        </Button>
+      </Tip>
       <Tip label="Open a 3MF or STL file" shortcut="mod+o">
         <Button
           variant="ghost"
@@ -258,6 +270,7 @@ export default function App() {
           </div>
         )}
       </Stage>
+      <Settings open={settings} onOpenChange={setSettings} onChanged={() => void agents.refresh()} />
     </DropZone>
   );
 }

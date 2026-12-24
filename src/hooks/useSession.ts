@@ -65,6 +65,11 @@ function recall(session: Session): Exchange[] {
 
 const KEPT_PICTURES = 4;
 
+function checks(): number {
+  const saved = Number(localStorage.getItem("nozzle.checks"));
+  return saved >= 1 && saved <= 3 ? saved : 3;
+}
+
 function titleOf(turn: Turn): string {
   return turn.opened?.replace(/\.[^.]+$/, "") ?? turn.text;
 }
@@ -214,7 +219,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
         open: opened ?? null,
         fix,
         first_attempt: Math.max(0, ...from.versions.map((v) => v.attempt)) + 1,
-        max_attempts: origin === "message" ? 3 : 1,
+        max_attempts: origin === "message" ? checks() : 1,
       };
       let error: string | null = null;
       try {

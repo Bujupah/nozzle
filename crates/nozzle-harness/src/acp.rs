@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use crate::events::Picture;
 use crate::programs;
 use crate::stop::Stop;
+use crate::talk::Talk;
 
 const PROTOCOL_VERSION: u64 = 1;
 const AUTH_REQUIRED: i64 = -32000;
@@ -364,6 +365,21 @@ impl Session {
         } else {
             format!("it closed unexpectedly: {}", last.trim())
         })
+    }
+}
+
+impl Talk for Session {
+    fn takes_images(&self) -> bool {
+        self.takes_images
+    }
+
+    fn ask(
+        &mut self,
+        text: &str,
+        pictures: &[Picture],
+        on_update: &mut dyn FnMut(Update),
+    ) -> Result<String, AcpError> {
+        Session::ask(self, text, pictures, on_update)
     }
 }
 

@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 base64 = "0.22"
+keyring = "4.2"
 manifold-rust = "0.19.10"
 png = "0.18"
 quick-xml = { version = "0.42", default-features = false }
@@ -18,6 +19,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 ttf-parser = "0.25"
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default", "json"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]

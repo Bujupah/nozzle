@@ -103,6 +103,36 @@ export type AgentModels = {
 
 export type AgentChoice = { id: string; model: string | null };
 
+export type Protocol = "openai" | "anthropic";
+
+export type Preset = {
+  id: string;
+  name: string;
+  protocol: Protocol;
+  base: string;
+  needs_key: boolean;
+};
+
+export type ConnectionInfo = {
+  id: string;
+  name: string;
+  preset: string;
+  protocol: Protocol;
+  base: string;
+  needs_key: boolean;
+  has_key: boolean;
+};
+
+export type ConnectionDraft = {
+  id: string | null;
+  name: string;
+  preset: string;
+  protocol: Protocol;
+  base: string;
+  needs_key: boolean;
+  key: string | null;
+};
+
 export type Activity = "connecting" | "writing" | "correcting" | "reviewing";
 
 /** An image encoded as base64. */

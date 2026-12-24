@@ -4,7 +4,8 @@ use std::time::{Duration, Instant};
 
 use base64::prelude::{Engine, BASE64_STANDARD};
 
-use crate::acp::{AcpError, Session, Update};
+use crate::acp::{AcpError, Update};
+use crate::talk::Talk;
 use crate::agents::{self, AgentChoice};
 use crate::brief;
 use crate::cad::CadError;
@@ -29,15 +30,15 @@ pub fn run(
     emit: &mut dyn FnMut(HarnessEvent),
 ) -> Result<(), AcpError> {
     let req = job.req;
+    let data_dir = Path::new(&req.data_dir);
     let mut desk = Desk {
-        name: agents::name(&choice.id).to_string(),
+        name: agents::name(&choice.id, data_dir),
         attempt: req.first_attempt.max(1),
         data_dir: req.data_dir.clone(),
         emit,
     };
     desk.begin("Written by an agent");
     desk.show(Activity::Connecting);
-    let data_dir = Path::new(&req.data_dir);
     let cwd = agents::workspace(data_dir).map_err(|e| AcpError::Failed(e.to_string()))?;
     let session = agents::connect(choice, data_dir, &cwd, job.stop)?;
     converse(job, session, desk, outcome)
@@ -45,21 +46,21 @@ pub fn run(
 
 fn converse(
     job: Job,
-    mut session: Session,
+    mut session: Box<dyn Talk>,
     mut desk: Desk,
     outcome: &mut Outcome,
 ) -> Result<(), AcpError> {
     let req = job.req;
     let name = desk.name.clone();
-    if !req.pictures.is_empty() && !session.takes_images {
+    if !req.pictures.is_empty() && !session.takes_images() {
         return Err(AcpError::Failed(format!(
             "{name} can't look at pictures. Choose another agent, or describe the part in words."
         )));
     }
     let last = desk.attempt + req.max_attempts.clamp(1, 3) - 1;
     desk.show(Activity::Writing);
-    let opening = opening(job, session.takes_images)?;
-    let mut reply = desk.ask(job, &mut session, &opening.text, &opening.pictures, outcome)?;
+    let opening = opening(job, session.takes_images())?;
+    let mut reply = desk.ask(job, session.as_mut(), &opening.text, &opening.pictures, outcome)?;
     let mut corrections = 0;
     loop {
         let (said, source) = brief::read_reply(&reply);
@@ -102,7 +103,7 @@ fn converse(
                 corrections += 1;
                 desk.show(Activity::Correcting);
                 let message = brief::correction(&err.to_string());
-                reply = desk.ask(job, &mut session, &message, &[], outcome)?;
+                reply = desk.ask(job, session.as_mut(), &message, &[], outcome)?;
                 continue;
             }
             Err(err) => {
@@ -129,10 +130,10 @@ fn converse(
             return Ok(());
         }
 
-        let pictures = if session.takes_images { look(&built) } else { Vec::new() };
+        let pictures = if session.takes_images() { look(&built) } else { Vec::new() };
         let message = brief::review(&built, &version, !pictures.is_empty());
         desk.show(Activity::Reviewing);
-        reply = desk.ask(job, &mut session, &message, &pictures, outcome)?;
+        reply = desk.ask(job, session.as_mut(), &message, &pictures, outcome)?;
     }
 }
 
@@ -217,7 +218,7 @@ impl Desk<'_> {
     fn ask(
         &mut self,
         job: Job,
-        session: &mut Session,
+        session: &mut dyn Talk,
         text: &str,
         pictures: &[Picture],
         outcome: &Outcome,
@@ -293,7 +294,7 @@ impl Desk<'_> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use crate::acp::Launch;
+    use crate::acp::{Launch, Session};
     use crate::events::JobRequest;
     use crate::models::Library;
     use crate::stop::Stop;
@@ -338,7 +339,7 @@ mod tests {
             ..req
         };
         let stop = Stop::default();
-        let session = Session::start(&launch, dir.path(), stop.clone()).unwrap();
+        let session: Box<dyn Talk> = Box::new(Session::start(&launch, dir.path(), stop.clone()).unwrap());
         let (mut outcome, mut events) = (Outcome::default(), Vec::new());
         let mut emit = |event| events.push(event);
         let desk = Desk {
