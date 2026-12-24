@@ -1,0 +1,80 @@
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import type {
+  AgentInfo,
+  AgentModels,
+  ExportFormat,
+  HarnessEvent,
+  JobRequest,
+  MeshBuffers,
+} from "@/lib/types";
+
+export const isDesktop = isTauri();
+
+async function post(route: string, body: unknown): Promise<Response> {
+  if (!import.meta.env.DEV) throw new Error("This needs the Nozzle desktop app.");
+  const response = await fetch(`/__nozzle/${route}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(await response.text());
+  return response;
+}
+
+async function call<T>(command: string, route: string, args: Record<string, string>): Promise<T> {
+  if (isDesktop) return invoke<T>(command, args);
+  return (await post(route, args)).json() as Promise<T>;
+}
+
+export const listAgents = () => call<AgentInfo[]>("list_agents", "agents", {});
+export const agentModels = (id: string) => call<AgentModels>("agent_models", "models", { id });
+export const setUpAgent = (id: string) => call<null>("set_up_agent", "set-up", { id });
+export const stopHarness = () => call<null>("stop_harness", "stop", {});
+
+/** Keeps a copy of a model file for parts to import. Returns the name it got. */
+export async function keepModel(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const headers = { "file-name": encodeURIComponent(file.name) };
+  if (isDesktop) return invoke<string>("keep_model", bytes, { headers });
+  if (!import.meta.env.DEV) throw new Error("This needs the Nozzle desktop app.");
+  const response = await fetch("/__nozzle/keep", { method: "POST", headers, body: bytes });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json() as Promise<string>;
+}
+
+export async function runHarness(
+  request: JobRequest,
+  onEvent: (event: HarnessEvent) => void,
+): Promise<void> {
+  if (isDesktop) {
+    const channel = new Channel<HarnessEvent>();
+    channel.onmessage = onEvent;
+    await invoke("run_harness", { request, onEvent: channel });
+    return;
+  }
+  const response = await post("run", { ...request, out_dir: "nozzle-dev-parts" });
+  if (!response.body) return;
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const lines = (rest + value).split("\n");
+    rest = lines.pop() ?? "";
+    for (const line of lines) onEvent(JSON.parse(line) as HarnessEvent);
+  }
+}
+
+/** Returns the saved path, or null when the user cancels the dialog. */
+export async function exportMesh(
+  mesh: MeshBuffers,
+  format: ExportFormat,
+  name: string,
+): Promise<string | null> {
+  if (!isDesktop) throw new Error("Saving files needs the Nozzle desktop app.");
+  return invoke<string | null>("export_mesh", { mesh, format, name });
+}
+
+export async function revealPath(path: string): Promise<void> {
+  await invoke("reveal_path", { path });
+}

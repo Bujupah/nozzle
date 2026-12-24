@@ -1,0 +1,146 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/rubik";
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Rubik Variable', sans-serif;
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-room: var(--room);
+    --color-plate: var(--plate);
+    --color-plain: var(--plain);
+    --color-primary-edge: var(--primary-edge);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+    --shadow-panel: 0 1px 2px rgb(9 60 45 / 0.06), 0 12px 32px -12px rgb(9 60 45 / 0.22);
+    --shadow-key: inset 0 -2px 0 var(--border);
+    --shadow-key-primary: inset 0 -3px 0 var(--primary-edge);
+}
+
+:root {
+    /* The room behind the plate, the plate itself, and white plastic for everything held in the hand. */
+    --room: #cfe9e2;
+    --plate: #ffd257;
+    --plain: #f7f5ef;
+
+    --background: #ffffff;
+    --foreground: #12291f;
+    --card: #ffffff;
+    --card-foreground: var(--foreground);
+    --popover: #ffffff;
+    --popover-foreground: var(--foreground);
+    --primary: #0b7a5a;
+    --primary-edge: #075740;
+    --primary-foreground: #ffffff;
+    --secondary: #e2f1ec;
+    --secondary-foreground: var(--foreground);
+    --muted: #edf5f2;
+    --muted-foreground: #4d665b;
+    --accent: #e2f1ec;
+    --accent-foreground: var(--foreground);
+    --destructive: #c62a1e;
+    --warning: #9a4a00;
+    --warning-soft: #fff0d1;
+    --border: #d9e7e1;
+    --input: #c6d9d1;
+    --ring: #2a9d78;
+    --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-room text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+  html, body, #root {
+    height: 100%;
+  }
+  body {
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    }
+  [role="log"], input, textarea, pre {
+    -webkit-user-select: text;
+    user-select: text;
+    }
+}
+
+/* Three layers, each drawn while the nozzle passes over it. */
+.printing-nozzle {
+  animation: printing-nozzle 4s linear infinite;
+}
+.printing-layer-1, .printing-layer-2, .printing-layer-3 {
+  stroke-dasharray: 1 2;
+  animation: 4s linear infinite;
+}
+.printing-layer-1 { animation-name: printing-layer-1; }
+.printing-layer-2 { animation-name: printing-layer-2; }
+.printing-layer-3 { animation-name: printing-layer-3; }
+
+@keyframes printing-nozzle {
+  0% { transform: translate(8px, 26px); }
+  28% { transform: translate(40px, 26px); }
+  32% { transform: translate(40px, 20px); }
+  60% { transform: translate(8px, 20px); }
+  64% { transform: translate(8px, 14px); }
+  92% { transform: translate(40px, 14px); }
+  100% { transform: translate(8px, 26px); }
+}
+@keyframes printing-layer-1 {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  28%, 92% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes printing-layer-2 {
+  0%, 31.9% { stroke-dashoffset: 1; opacity: 0; }
+  32% { stroke-dashoffset: 1; opacity: 1; }
+  60%, 92% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes printing-layer-3 {
+  0%, 63.9% { stroke-dashoffset: 1; opacity: 0; }
+  64% { stroke-dashoffset: 1; opacity: 1; }
+  92% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

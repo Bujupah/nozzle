@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeDevCommand": "zsh scripts/dev-frontend.sh",
+    "beforeBuildCommand": "zsh scripts/build-frontend.sh"
+  },
+  "bundle": {
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+/target
+/node_modules
+/dist
+/artifacts
+.DS_Store
+src-tauri/target
+*.log

@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["crates/nozzle-harness", "src-tauri"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# Booleans are slow without optimisation.
+[profile.dev.package.manifold-rust]
+opt-level = 2
+
+[profile.dev.package.clipper2-rust]
+opt-level = 2
+
+[profile.dev.package.dashu-int]
+opt-level = 2
+
+[profile.dev.package.dashu-ratio]
+opt-level = 2
+
+[profile.dev.package.nozzle-harness]
+opt-level = 2
