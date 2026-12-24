@@ -2,9 +2,11 @@
 
 Nozzle is a desktop app for 3D printing. You describe a part in ordinary words, and Nozzle builds a mesh you can check, adjust, and send to a slicer.
 
-![A box and its lid on the print plate](docs/screenshot.png)
+![Nozzle when it opens, with an empty print plate](docs/open.png)
 
 You type something like “a 60 mm box with a lid” or “a bracket for a 20 mm tube.” Nozzle makes the part, puts it on the print plate, and tells you whether it should print: size, wall thickness, overhangs, and whether it fits the bed. You can change a size, ask for a change in words, or point at the spot you want changed.
+
+![A pink phone case on the print plate after it was made](docs/phone-case.png)
 
 ## What you can do
 
