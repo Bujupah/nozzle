@@ -133,6 +133,19 @@ export type ConnectionDraft = {
   key: string | null;
 };
 
+export type AcpClient = {
+  id: string;
+  name: string;
+  command: string;
+};
+
+export type AcpClientDraft = {
+  name: string;
+  command: string;
+};
+
+export type CheckedClient = AcpClient & { models: AgentModels };
+
 export type Activity = "connecting" | "writing" | "correcting" | "reviewing";
 
 /** An image encoded as base64. */

@@ -1,7 +1,10 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import type {
+  AcpClient,
+  AcpClientDraft,
   AgentInfo,
   AgentModels,
+  CheckedClient,
   ConnectionDraft,
   ConnectionInfo,
   ExportFormat,
@@ -44,6 +47,12 @@ export async function setModelChecks(checks: number): Promise<number> {
 export async function saveConnection(draft: ConnectionDraft): Promise<ConnectionInfo> {
   if (isDesktop) return invoke<ConnectionInfo>("save_connection", { draft });
   return (await post("save-connection", draft)).json() as Promise<ConnectionInfo>;
+}
+export const listClients = () => call<AcpClient[]>("list_clients", "clients", {});
+export const forgetClient = (id: string) => call<null>("forget_client", "forget-client", { id });
+export async function saveClient(draft: AcpClientDraft): Promise<CheckedClient> {
+  if (isDesktop) return invoke<CheckedClient>("save_client", { draft });
+  return (await post("save-client", draft)).json() as Promise<CheckedClient>;
 }
 export const stopHarness = () => call<null>("stop_harness", "stop", {});
 

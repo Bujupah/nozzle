@@ -24,7 +24,7 @@ The built-in rules cover simple shapes: boxes, boxes with lids, plates, cylinder
 
 Next to the prompt you choose who writes the part.
 
-- **An agent already on your computer.** Claude Code, Codex, Cursor, or Kimi. Nozzle uses the login you already have. Claude Code and Codex download a small adapter the first time you choose them.
+- **An agent already on your computer.** Claude Code, Codex, Cursor, or Kimi. Nozzle uses the login you already have. Claude Code and Codex download a small adapter the first time you choose them. Settings can also add another ACP client by the command that starts it, such as `gemini --acp` or `opencode-ai acp`. Nozzle checks that command and its models before saving it, and shows the error if the CLI is missing or not signed in.
 - **A model with an API key.** In Settings, add OpenAI, Anthropic, Google Gemini, OpenRouter, xAI, Mistral, DeepSeek, Groq, Ollama, LM Studio, or any OpenAI-compatible address. The key is stored in the system keychain, not in the project.
 - **Built-in rules.** No account and no key. These only know the simple shapes listed above.
 
@@ -131,7 +131,7 @@ The window is in `src`. The desktop shell is in `src-tauri`. The builder is `cra
 
 `include`, `use`, `surface`, and function literals are not supported. `import()` reads a model you added to Nozzle. A source that uses `$assembled` describes how parts go together. `$t`, from 0 to 1, describes a motion. Nozzle checks that the parts do not pass through each other. It does not simulate forces or friction.
 
-Agents run in an empty folder. Nozzle gives them no file or terminal access, and refuses the permissions they ask for. To add an agent, extend `KNOWN` in `crates/nozzle-harness/src/agents.rs`.
+Agents run in an empty folder. Nozzle gives them no file or terminal access, and refuses the permissions they ask for. A built-in agent can be added by extending `KNOWN` in `crates/nozzle-harness/src/agents.rs`. Another ACP client can be added in Settings by its command.
 
 ```bash
 cargo test

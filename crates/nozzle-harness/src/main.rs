@@ -6,6 +6,7 @@ use std::process::ExitCode;
 use std::thread;
 
 use nozzle_harness::agents::{self, AgentChoice};
+use nozzle_harness::clients::{self, ClientDraft};
 use nozzle_harness::connections::{self, ConnectionDraft};
 use nozzle_harness::events::{HarnessEvent, JobRequest};
 use nozzle_harness::mesh::MeshBuffers;
@@ -29,6 +30,9 @@ nozzle-harness --connections    list the model services that were added
 nozzle-harness --presets        list the known model services
 nozzle-harness --save-connection  read one JSON connection from standard input
 nozzle-harness --forget-connection <id>
+nozzle-harness --clients        list the ACP clients that were added
+nozzle-harness --save-client    read one JSON ACP client from standard input, and save it only if it answers
+nozzle-harness --forget-client <id>
 nozzle-harness --checks         show how many versions a model may write
 nozzle-harness --set-checks <1-3>
 
@@ -45,6 +49,9 @@ enum Task {
     Presets,
     SaveConnection,
     Forget(String),
+    Clients,
+    SaveClient,
+    ForgetClient(String),
     Checks,
     SetChecks(u32),
 }
@@ -103,6 +110,15 @@ fn main() -> ExitCode {
                 Ok(())
             }
             "--forget-connection" => value(&mut args, &arg).map(|id| task = Task::Forget(id)),
+            "--clients" => {
+                task = Task::Clients;
+                Ok(())
+            }
+            "--save-client" => {
+                task = Task::SaveClient;
+                Ok(())
+            }
+            "--forget-client" => value(&mut args, &arg).map(|id| task = Task::ForgetClient(id)),
             "--checks" => {
                 task = Task::Checks;
                 Ok(())
@@ -153,6 +169,9 @@ fn main() -> ExitCode {
         Task::Presets => print(Ok(connections::PRESETS)),
         Task::SaveConnection => print(save_connection(&data_dir)),
         Task::Forget(id) => print(connections::remove(&data_dir, &id)),
+        Task::Clients => print(Ok(clients::list(&data_dir))),
+        Task::SaveClient => print(save_client(&data_dir)),
+        Task::ForgetClient(id) => print(clients::remove(&data_dir, &id)),
         Task::Checks => print(Ok(connections::load(&data_dir).checks)),
         Task::SetChecks(checks) => print(connections::set_checks(&data_dir, checks).map(|s| s.checks)),
     }
@@ -163,6 +182,13 @@ fn save_connection(data_dir: &Path) -> Result<connections::ConnectionInfo, Strin
     io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
     let draft: ConnectionDraft = serde_json::from_str(&line).map_err(|e| format!("bad connection: {e}"))?;
     connections::put(data_dir, draft)
+}
+
+fn save_client(data_dir: &Path) -> Result<clients::CheckedClient, String> {
+    let mut line = String::new();
+    io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
+    let draft: ClientDraft = serde_json::from_str(&line).map_err(|e| format!("bad ACP client: {e}"))?;
+    clients::add(data_dir, draft)
 }
 
 fn keep(path: &Path, data_dir: &Path) -> Result<String, String> {

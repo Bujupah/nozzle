@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::acp::{AcpError, Launch, Models, Session};
 use crate::chat::{self, Chat};
+use crate::clients::{self, Client};
 use crate::connections::{self, Connection};
 use crate::programs::{self, behind_shim, find_node, path_with, search_path};
 use crate::stop::Stop;
@@ -175,12 +176,20 @@ pub fn installed(data_dir: &Path) -> Vec<AgentInfo> {
             state: AgentState::Ready,
         },
     ));
+    agents.extend(clients::list(data_dir).into_iter().map(|client| AgentInfo {
+        id: client.id,
+        name: client.name,
+        state: AgentState::Ready,
+    }));
     agents
 }
 
 pub fn name(id: &str, data_dir: &Path) -> String {
     if let Some(known) = KNOWN.iter().find(|k| k.id == id) {
         return known.name.into();
+    }
+    if let Some(client) = clients::get(data_dir, id) {
+        return client.name;
     }
     connections::get(data_dir, id).map(|c| c.name).unwrap_or_else(|| id.into())
 }
@@ -194,6 +203,9 @@ pub fn connect(
 ) -> Result<Box<dyn Talk>, AcpError> {
     if let Some(connection) = connections::get(data_dir, &choice.id) {
         return open_chat(connection, choice.model.clone(), stop).map(|chat| Box::new(chat) as Box<dyn Talk>);
+    }
+    if let Some(client) = clients::get(data_dir, &choice.id) {
+        return open_client(&client, choice.model.clone(), cwd, stop);
     }
     let known = known(&choice.id).map_err(AcpError::Failed)?;
     let explain = |e: AcpError| match e {
@@ -216,6 +228,28 @@ fn open_chat(connection: Connection, model: Option<String>, stop: &Stop) -> Resu
     Chat::open(connection, model, stop.clone())
 }
 
+fn open_client(
+    client: &Client,
+    model: Option<String>,
+    cwd: &Path,
+    stop: &Stop,
+) -> Result<Box<dyn Talk>, AcpError> {
+    let explain = |e: AcpError| match e {
+        AcpError::Stopped => AcpError::Stopped,
+        AcpError::SignIn(detail) => AcpError::SignIn(format!(
+            "{} needs you to sign in. Sign in with its CLI in a terminal, then try again. {detail}",
+            client.name
+        )),
+        AcpError::Failed(why) => AcpError::Failed(format!("{} did not start: {why}.", client.name)),
+    };
+    let launch = clients::launch(client).map_err(explain)?;
+    let mut session = Session::start(&launch, cwd, stop.clone()).map_err(explain)?;
+    if let Some(model) = &model {
+        session.set_model(model).map_err(explain)?;
+    }
+    Ok(Box::new(session))
+}
+
 /// Asks an agent which models it offers. This does not send it a prompt.
 pub fn models(id: &str, data_dir: &Path) -> Result<Models, AcpError> {
     if let Some(connection) = connections::get(data_dir, id) {
@@ -223,6 +257,10 @@ pub fn models(id: &str, data_dir: &Path) -> Result<Models, AcpError> {
         return chat::list_models(&connection, key.as_deref(), &Stop::default());
     }
     let cwd = workspace(data_dir).map_err(|e| AcpError::Failed(e.to_string()))?;
+    if let Some(client) = clients::get(data_dir, id) {
+        let launch = clients::launch(&client)?;
+        return Session::start(&launch, &cwd, Stop::default()).map(|session| session.models.clone());
+    }
     let known = known(id).map_err(AcpError::Failed)?;
     let launch = launch(known, data_dir)?;
     Session::start(&launch, &cwd, Stop::default()).map(|session| session.models.clone())

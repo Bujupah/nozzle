@@ -2,6 +2,7 @@ pub mod acp;
 mod agent_job;
 pub mod agents;
 pub mod chat;
+pub mod clients;
 pub mod connections;
 pub mod artifacts;
 pub mod brief;
