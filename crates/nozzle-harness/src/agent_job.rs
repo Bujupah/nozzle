@@ -52,7 +52,7 @@ fn converse(
 ) -> Result<(), AcpError> {
     let req = job.req;
     let name = desk.name.clone();
-    if !req.pictures.is_empty() && !session.takes_images() {
+    if (!req.pictures.is_empty() || req.marks.iter().any(|m| m.picture.is_some())) && !session.takes_images() {
         return Err(AcpError::Failed(format!(
             "{name} can't look at pictures. Choose another agent, or describe the part in words."
         )));
@@ -147,6 +147,9 @@ struct Message {
 fn opening(job: Job, takes_images: bool) -> Result<Message, AcpError> {
     let req = job.req;
     let mut pictures = req.pictures.clone();
+    if takes_images {
+        pictures.extend(req.marks.iter().filter_map(|mark| mark.picture.clone()));
+    }
     let mut models = Vec::new();
     let current = req.base_source.as_deref().unwrap_or_default();
     let names = req.models.iter().map(String::as_str).chain(brief::imported_by(current));

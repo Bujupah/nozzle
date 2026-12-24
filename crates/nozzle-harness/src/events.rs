@@ -33,6 +33,9 @@ pub struct JobRequest {
     pub pictures: Vec<Picture>,
     /// Model files attached to the message, by the names they are imported by.
     pub models: Vec<String>,
+    /// Places on the part that the user pointed at.
+    #[serde(default)]
+    pub marks: Vec<Mark>,
     /// A model file to put on the plate as it is.
     pub open: Option<String>,
     /// Apply the suggested fix for `base` instead of reading a prompt.
@@ -53,6 +56,21 @@ pub struct Picture {
 pub struct Exchange {
     pub user: String,
     pub reply: String,
+}
+
+/// A place on the part that the user pointed at.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Mark {
+    pub kind: String,
+    pub label: String,
+    #[serde(default)]
+    pub part: Option<String>,
+    pub centre: [f64; 3],
+    #[serde(default)]
+    pub normal: Option<[f64; 3]>,
+    pub size: [f64; 3],
+    #[serde(default)]
+    pub picture: Option<Picture>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]

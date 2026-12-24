@@ -94,3 +94,8 @@ export async function exportMesh(
 export async function revealPath(path: string): Promise<void> {
   await invoke("reveal_path", { path });
 }
+
+export async function exportSource(source: string, name: string): Promise<string | null> {
+  if (!isDesktop) throw new Error("Saving files needs the Nozzle desktop app.");
+  return invoke<string | null>("export_source", { source, name });
+}

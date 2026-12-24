@@ -164,6 +164,44 @@ pub fn request(req: &JobRequest, models: &[ModelNote]) -> String {
             shown.join(", ")
         );
     }
+    if !req.marks.is_empty() {
+        out.push_str("\nThe user pointed at these places on the current part. Change those places, and leave the rest unless the message asks otherwise. Coordinates are in millimetres, in the pose shown on the plate:\n");
+        for (i, mark) in req.marks.iter().enumerate() {
+            let _ = write!(
+                out,
+                "- {}. {} ({})",
+                i + 1,
+                mark.label,
+                mark.kind
+            );
+            if let Some(part) = &mark.part {
+                let _ = write!(out, ", part {part}");
+            }
+            let _ = write!(
+                out,
+                ": centre {}, {}, {}; size {} × {} × {}",
+                fmt(mark.centre[0]),
+                fmt(mark.centre[1]),
+                fmt(mark.centre[2]),
+                fmt(mark.size[0]),
+                fmt(mark.size[1]),
+                fmt(mark.size[2]),
+            );
+            if let Some(normal) = mark.normal {
+                let _ = write!(
+                    out,
+                    "; normal {}, {}, {}",
+                    fmt(normal[0]),
+                    fmt(normal[1]),
+                    fmt(normal[2])
+                );
+            }
+            if mark.picture.is_some() {
+                out.push_str("; a picture of this place is attached");
+            }
+            out.push('\n');
+        }
+    }
     let _ = write!(out, "\nThe user's message:\n{}\n", req.prompt);
     out
 }

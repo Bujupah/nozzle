@@ -7,6 +7,7 @@ import type {
   Exchange,
   HarnessEvent,
   JobRequest,
+  Mark,
   Picture,
   Session,
   StepEvent,
@@ -134,6 +135,7 @@ type RunOptions = {
   colors?: Record<string, string>;
   pictures?: Picture[];
   models?: string[];
+  marks?: Mark[];
   /** A model file to put on the plate as it is. */
   opened?: string;
   fix?: boolean;
@@ -182,6 +184,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
       colors = {},
       pictures = [],
       models = [],
+      marks = [],
       opened,
       fix = false,
     }: RunOptions) => {
@@ -201,6 +204,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
         error: null,
         pictures,
         models,
+        marks,
         opened: opened ?? null,
       };
       dispatch({ type: "turn_started", turn });
@@ -216,6 +220,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
         // Agents start afresh with every message, so earlier attachments go along.
         pictures: [...from.turns.flatMap((t) => t.pictures), ...pictures].slice(-KEPT_PICTURES),
         models: [...new Set([...from.turns.flatMap((t) => t.models), ...models])],
+        marks,
         open: opened ?? null,
         fix,
         first_attempt: Math.max(0, ...from.versions.map((v) => v.attempt)) + 1,

@@ -6,12 +6,14 @@ Desktop CAD agent: describe a part, get a printable mesh.
 
 1. You choose what writes the part next to the prompt:
    - **An agent on your computer**, through the [Agent Client Protocol](https://agentclientprotocol.com). It uses the login you already have, so Nozzle needs no API key.
+   - **A model with an API key**, added in Settings. OpenAI, Anthropic, Google Gemini, OpenRouter, xAI, Mistral, DeepSeek, Groq, Ollama, LM Studio, and any OpenAI-compatible address.
    - **Built-in rules**, which work without an agent but only know boxes, enclosures with lids, plates, cylinders, tubes, cups, cones, balls, hex bars, washers, spacers, L brackets and phone stands.
 2. Either way the part is OpenSCAD source. `crates/nozzle-harness` compiles it with its own interpreter and exact booleans (`manifold-rust`). `import()` reads models you added to Nozzle. `include`, `use`, `surface` and function literals are not supported.
-3. The mesh is measured and checked for printing.
+3. While an agent or a model writes the source, Nozzle builds what is finished so far and shows the part growing on the plate.
+4. The mesh is measured and checked for printing.
    - An agent gets build errors back to correct. After a build it gets the measurements and a picture from four sides, and can send a corrected version, up to three per message.
    - The built-in rules apply a known fix as a new version.
-4. The Tauri app in `src-tauri` streams each step to the React and Three.js interface in `src`.
+5. The Tauri app in `src-tauri` streams each step to the React and Three.js interface in `src`.
 
 Top-level numbers in the source become size fields, and top-level colors become color fields. Changing one edits the source directly, without the agent.
 
@@ -21,8 +23,19 @@ Top-level numbers in the source become size fields, and top-level colors become 
 - **3MF and STL files** dropped on an empty plate open as a part you can scale, export or ask an agent to change. In a conversation they are attached to the message instead. Files are kept in `models` in Nozzle's data folder. Files with more than a million triangles are refused.
 - **Colors** set with `color()` show on the plate and are written into the 3MF as `basematerials`. STL has no colors.
 - **Assemblies**: a source that uses `$assembled` describes how its parts go together, and one that also uses `$t` (0 to 1) describes how they move. Nozzle poses the parts in up to 25 steps and reports where they overlap. This checks shapes only, not forces or friction.
+- **Point** (S) marks a surface, a part, or an area. Up to four marks go with the next message, with a picture of the plate when the model can look at pictures. The built-in rules cannot use marks.
 
-Events: `attempt_started`, `agent_activity`, `agent_text`, `agent_message`, `tool_refused`, `spec_parsed`, `code_generated`, `compile_ok`, `compile_err`, `assembly_checked`, `mesh_report`, `vision_critique`, `version_ready`, `artifact_ready`, `needs_input`, `job_finished`. `vision_critique` carries the print checks, which are rules applied to the measured mesh.
+Events: `attempt_started`, `agent_activity`, `agent_text`, `part_grew`, `agent_message`, `tool_refused`, `spec_parsed`, `code_generated`, `compile_ok`, `compile_err`, `assembly_checked`, `mesh_report`, `vision_critique`, `version_ready`, `artifact_ready`, `needs_input`, `job_finished`. `vision_critique` carries the print checks, which are rules applied to the measured mesh. `part_grew` is the part as far as it has been written.
+
+## Models with an API key
+
+Settings keeps each connection in `models.json` in Nozzle's data folder. The key itself goes in the system keychain: Keychain on macOS, Credential Manager on Windows. The command line and the browser preview read keys from the file named by `NOZZLE_KEY_FILE` instead, and that file is created with mode 0600. A key is never written into `models.json`, and it is never shown again after it is saved.
+
+A key may be sent over plain `http` only to this computer or a private network. Settings can also limit how many times a model revises its part, because each revision costs tokens.
+
+## Menus
+
+The desktop app has the usual menus. File starts a new chat, opens a model, exports, and deletes a chat. Edit copies the source and points at a place. View changes the camera and the print checks. Go moves between versions and chats. Help opens the project on GitHub. Keyboard shortcuts are listed with ⌘/ or Ctrl+/.
 
 ## Agents
 
@@ -76,6 +89,8 @@ Use the harness without the app:
 ```bash
 cargo run -p nozzle-harness -- --prompt "80x50x4 plate with four M4 holes" --out artifacts
 ```
+
+Add a model connection from the command line after setting `NOZZLE_KEY_FILE`. `--connections` lists them, and `--models api:…` lists that connection's models.
 
 Use an agent from the command line, with `--agents` to list them and `--set-up <id>` to download an adapter:
 

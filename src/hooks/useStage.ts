@@ -41,6 +41,8 @@ export function useStage(
   const [camera, setCamera] = useState<{ view: View | null; key: number }>({ view: "iso", key: 0 });
   const [overhang, setOverhang] = useState(true);
   const [measuring, setMeasuring] = useState(false);
+  const [pointing, setPointing] = useState(false);
+  const [markKind, setMarkKind] = useState<"surface" | "part" | "area">("surface");
   const [axis, setAxis] = useState<Axis | null>(null);
   const [together, setTogether] = useState(true);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -90,6 +92,7 @@ export function useStage(
     setHidden(new Set());
     setAxis(null);
     setMeasuring(false);
+    setPointing(false);
   }, [sessionId]);
 
   const compare = useCallback(
@@ -156,6 +159,10 @@ export function useStage(
     compared,
     overhang,
     measuring,
+    pointing,
+    markKind,
+    setPointing,
+    setMarkKind,
     axis,
     cut,
     setView,

@@ -7,6 +7,7 @@ import { Examples } from "@/components/Examples";
 import { HistoryMenu } from "@/components/HistoryMenu";
 import { type ExportState, Inspector } from "@/components/Inspector";
 import { Settings } from "@/components/Settings";
+import { Shortcuts } from "@/components/Shortcuts";
 import { Stage } from "@/components/Stage";
 import { Thread } from "@/components/Thread";
 import { Button } from "@/components/ui/button";
@@ -17,12 +18,14 @@ import { useBed } from "@/hooks/useBed";
 import { useSession } from "@/hooks/useSession";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useStage } from "@/hooks/useStage";
-import { MODEL_TYPES } from "@/lib/attachments";
-import { exportMesh } from "@/lib/backend";
+import { useMenu } from "@/hooks/useMenu";
+import { MODEL_TYPES, PICTURE_TYPES } from "@/lib/attachments";
+import { exportMesh, exportSource, revealPath } from "@/lib/backend";
 import { AGENT_EXAMPLES, RULE_EXAMPLES } from "@/lib/examples";
 import { fileName, mm } from "@/lib/format";
 import { hasOverlayTitleBar } from "@/lib/platform";
-import type { ExportFormat } from "@/lib/types";
+import type { ExportFormat, Mark, View } from "@/lib/types";
+import { VIEWS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function App() {
@@ -35,12 +38,17 @@ export default function App() {
   const stage = useStage(session.id, versions, current, draft);
   const [exported, setExported] = useState<ExportState>({ status: "idle" });
   const [settings, setSettings] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+  const [panels, setPanels] = useState(true);
+  const [marks, setMarks] = useState<Mark[]>([]);
   const composer = useRef<HTMLTextAreaElement>(null);
   const opener = useRef<HTMLInputElement>(null);
+  const pictures = useRef<HTMLInputElement>(null);
   const started = session.turns.length > 0;
   const selected = current?.attempt ?? null;
 
   useEffect(() => setExported({ status: "idle" }), [selected, session.id]);
+  useEffect(() => setMarks([]), [selected, session.id]);
 
   const { items, add, clear } = attachments;
   const send = useCallback(
@@ -50,10 +58,12 @@ export default function App() {
         origin: "message",
         pictures: items.flatMap((item) => (item.kind === "picture" ? [item.picture] : [])),
         models: items.flatMap((item) => (item.kind === "model" ? [item.name] : [])),
+        marks,
       });
       clear();
+      setMarks([]);
     },
-    [clear, items, run],
+    [clear, items, marks, run],
   );
   const ask = useCallback((text: string) => void run({ text, origin: "message" }), [run]);
 
@@ -93,6 +103,7 @@ export default function App() {
   const reset = useCallback(() => {
     startNew();
     clear();
+    setMarks([]);
     composer.current?.focus();
   }, [clear, startNew]);
 
@@ -113,6 +124,68 @@ export default function App() {
     ),
   );
 
+  useMenu(
+    useMemo(
+      () => ({
+        recent: part.history.slice(0, 8).map((item) => ({ id: item.id, title: item.title || "Untitled" })),
+        has_part: current !== null,
+        busy,
+        assembled: stage.assembled,
+        overhang: stage.overhang,
+        section: stage.axis !== null,
+        measure: stage.measuring,
+        point: stage.pointing,
+        compare: stage.compared !== null,
+      }),
+      [busy, current, part.history, stage],
+    ),
+    (id) => {
+      if (id === "new") reset();
+      else if (id === "open") opener.current?.click();
+      else if (id === "attach-picture") pictures.current?.click();
+      else if (id === "attach-model") opener.current?.click();
+      else if (id === "export-3mf") void exportPart("3mf");
+      else if (id === "export-stl") void exportPart("stl");
+      else if (id === "export-scad" && current) {
+        void exportSource(current.source, fileName(session.title, current.attempt));
+      } else if (id === "reveal") {
+        const path = session.turns.flatMap((turn) => turn.events).findLast((e) => e.type === "artifact_ready");
+        if (path?.type === "artifact_ready") void revealPath(path.path);
+      } else if (id === "delete-chat") void part.removeSession(session.id);
+      else if (id === "settings") setSettings(true);
+      else if (id === "copy-source" && current) void navigator.clipboard.writeText(current.source);
+      else if (id === "point" || id === "point-tool") stage.setPointing(!stage.pointing);
+      else if (id === "clear-marks") setMarks([]);
+      else if (id.startsWith("view-") && (VIEWS as readonly string[]).includes(id.slice(5))) {
+        stage.setView(id.slice(5) as View);
+      }
+      else if (id === "fit") stage.fit();
+      else if (id === "print-layout") stage.setAssembled(false);
+      else if (id === "assembled") stage.setAssembled(true);
+      else if (id === "overhangs") stage.setOverhang(!stage.overhang);
+      else if (id === "section") stage.setAxis(stage.axis ? null : "y");
+      else if (id === "measure") stage.setMeasuring(!stage.measuring);
+      else if (id === "compare") stage.compare(!stage.compared);
+      else if (id === "toggle-panels") setPanels((on) => !on);
+      else if (id === "prev-version" || id === "next-version") {
+        const by = id === "next-version" ? 1 : -1;
+        const next = versions[versions.findIndex((v) => v.attempt === selected) + by];
+        if (next) select(next.attempt);
+      } else if (id === "prev-chat" || id === "next-chat") {
+        const at = part.history.findIndex((item) => item.id === session.id);
+        const next = part.history[at + (id === "next-chat" ? 1 : -1)];
+        if (next) part.openSession(next);
+      } else if (id === "focus-prompt") composer.current?.focus();
+      else if (id === "stop") part.stop();
+      else if (id === "shortcuts") setShortcuts(true);
+      else if (id === "about") setShortcuts(true);
+      else if (id.startsWith("recent:")) {
+        const found = part.history.find((item) => item.id === id.slice(7));
+        if (found) part.openSession(found);
+      }
+    },
+  );
+
   const input = (
     <Composer
       ref={composer}
@@ -123,6 +196,8 @@ export default function App() {
       onFiles={addFiles}
       onSubmit={send}
       onStop={part.stop}
+      marks={marks}
+      onRemoveMark={(index) => setMarks((all) => all.filter((_, i) => i !== index))}
     />
   );
 
@@ -178,6 +253,17 @@ export default function App() {
         </Tip>
       ) : null}
       <input
+        ref={pictures}
+        type="file"
+        accept={PICTURE_TYPES}
+        multiple
+        hidden
+        onChange={(e) => {
+          void addFiles([...(e.target.files ?? [])]);
+          e.target.value = "";
+        }}
+      />
+      <input
         ref={opener}
         type="file"
         accept={MODEL_TYPES}
@@ -198,10 +284,11 @@ export default function App() {
         versions={versions}
         selected={selected}
         onSelect={select}
+        onMark={(mark) => setMarks((all) => (all.length >= 4 ? all : [...all, mark]))}
         header={started ? null : header}
         bedMenu={current || draft ? null : <BedMenu bed={bed} onChange={setBed} />}
         left={
-          started ? (
+          started && panels ? (
             <section
               className="flex w-90 shrink-0 flex-col rounded-2xl bg-card shadow-panel"
               aria-label="Conversation"
@@ -227,7 +314,7 @@ export default function App() {
           ) : null
         }
         right={
-          current ? (
+          current && panels ? (
             <Inspector
               version={current}
               stage={stage}
@@ -271,6 +358,7 @@ export default function App() {
         )}
       </Stage>
       <Settings open={settings} onOpenChange={setSettings} onChanged={() => void agents.refresh()} />
+      <Shortcuts open={shortcuts} onOpenChange={setShortcuts} />
     </DropZone>
   );
 }

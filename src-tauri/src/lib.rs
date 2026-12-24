@@ -20,6 +20,8 @@ use tauri::ipc::{Channel, InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+mod menu;
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum ExportFormat {
@@ -171,6 +173,26 @@ async fn off_main<T: Send + 'static>(
     tauri::async_runtime::spawn_blocking(work).await.map_err(|e| e.to_string())?
 }
 
+/// Asks where to save the OpenSCAD source of the part.
+#[tauri::command]
+async fn export_source(app: AppHandle, source: String, name: String) -> Result<Option<String>, String> {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .add_filter("OpenSCAD", &["scad"])
+            .set_file_name(format!("{name}.scad"))
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let path = with_extension(picked.into_path().map_err(|e| e.to_string())?, "scad");
+    std::fs::write(&path, source).map_err(|e| format!("Could not save {}: {e}", path.display()))?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
 /// Asks where to save the part. Returns the path, or `None` when the user cancels.
 #[tauri::command]
 async fn export_mesh(
@@ -254,9 +276,15 @@ pub fn run() {
             model_checks,
             set_model_checks,
             export_mesh,
+            export_source,
             keep_model,
-            reveal_path
+            reveal_path,
+            menu::set_menu_state
         ])
+        .setup(|app| {
+            menu::install(app.handle())?;
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running Nozzle");
 }

@@ -138,6 +138,19 @@ export type Activity = "connecting" | "writing" | "correcting" | "reviewing";
 /** An image encoded as base64. */
 export type Picture = { mime: string; data: string };
 
+export type MarkKind = "surface" | "part" | "area";
+
+/** A place on the part that the user pointed at. */
+export type Mark = {
+  kind: MarkKind;
+  label: string;
+  part: string | null;
+  centre: [number, number, number];
+  normal: [number, number, number] | null;
+  size: [number, number, number];
+  picture: Picture | null;
+};
+
 export type Exchange = { user: string; reply: string };
 
 export type HarnessEvent =
@@ -194,6 +207,7 @@ export type JobRequest = {
   colors: Record<string, string>;
   pictures: Picture[];
   models: string[];
+  marks: Mark[];
   open: string | null;
   fix: boolean;
   first_attempt: number;
@@ -212,6 +226,7 @@ export type Turn = {
   pictures: Picture[];
   /** Names of the model files attached to the message. */
   models: string[];
+  marks: Mark[];
   /** The model file this turn put on the plate. */
   opened: string | null;
 };

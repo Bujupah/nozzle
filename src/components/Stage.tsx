@@ -5,7 +5,7 @@ import { VersionStrip } from "@/components/VersionStrip";
 import { ViewCube } from "@/components/ViewCube";
 import { useInsets } from "@/hooks/useInsets";
 import type { StageState } from "@/hooks/useStage";
-import type { Bed, Version } from "@/lib/types";
+import type { Bed, Mark, Version } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BuildPlate } from "@/scene/BuildPlate";
 import { PlateErrorBoundary } from "@/scene/PlateErrorBoundary";
@@ -16,6 +16,7 @@ type Props = {
   versions: Version[];
   selected: number | null;
   onSelect: (attempt: number) => void;
+  onMark: (mark: Mark) => void;
   /** Panels that float over the plate, which is framed in what they leave clear. */
   left: ReactNode;
   right: ReactNode;
@@ -55,6 +56,9 @@ export function Stage(props: Props) {
             apart={stage.apart}
             section={section}
             measuring={measuring}
+            pointing={stage.pointing}
+            markKind={stage.markKind}
+            onMark={props.onMark}
             overhang={stage.overhang}
             view={camera.view}
             viewKey={camera.key}
@@ -88,6 +92,21 @@ export function Stage(props: Props) {
             <div className="mx-auto w-full max-w-2xl shrink-0 pb-3">{children}</div>
           ) : (
             <div className="pointer-events-none! mt-auto flex flex-col items-center gap-2 *:pointer-events-auto">
+              {stage.pointing ? (
+                <div className="flex gap-1 rounded-xl bg-card p-1 shadow-panel">
+                  {(["surface", "part", "area"] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={stage.markKind === kind}
+                      className="rounded-lg px-2.5 py-1 text-[13px] capitalize aria-pressed:bg-muted"
+                      onClick={() => stage.setMarkKind(kind)}
+                    >
+                      {kind}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {measuring ? (
                 <p className="pointer-events-none! rounded-lg bg-card px-3 py-1.5 text-[13px] shadow-panel">
                   Click two points on the part. Corners snap.

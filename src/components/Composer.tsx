@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Agents } from "@/hooks/useAgents";
 import type { Attachments } from "@/hooks/useAttachments";
 import { MODEL_TYPES, PICTURE_TYPES } from "@/lib/attachments";
-import type { Version } from "@/lib/types";
+import type { Mark, Version } from "@/lib/types";
 
 type Props = {
   ref?: Ref<HTMLTextAreaElement>;
@@ -24,15 +24,18 @@ type Props = {
   onFiles: (files: File[]) => void;
   onSubmit: (text: string) => void;
   onStop: () => void;
+  marks: Mark[];
+  onRemoveMark: (index: number) => void;
 };
 
 export function Composer(props: Props) {
-  const { ref, busy, editing, agents, attachments, onFiles, onSubmit, onStop } = props;
+  const { ref, busy, editing, agents, attachments, onFiles, onSubmit, onStop, marks, onRemoveMark } =
+    props;
   const { items, error, reading, remove } = attachments;
   const [text, setText] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   // The built-in rules only read words.
-  const needsAgent = items.length > 0 && !agents.agent;
+  const needsAgent = (items.length > 0 || marks.length > 0) && !agents.agent;
   const ready = text.trim() !== "" && !busy && !reading && !needsAgent;
 
   function submit() {
@@ -66,6 +69,20 @@ export function Composer(props: Props) {
         }}
       />
       {items.length > 0 ? <AttachmentList items={items} onRemove={remove} /> : null}
+      {marks.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5 px-3 pt-2">
+          {marks.map((mark, i) => (
+            <button
+              key={`${mark.label}-${i}`}
+              type="button"
+              className="rounded-full bg-muted px-2.5 py-0.5 text-xs"
+              onClick={() => onRemoveMark(i)}
+            >
+              {mark.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <Textarea
         ref={ref}
         autoFocus
@@ -96,7 +113,7 @@ export function Composer(props: Props) {
           }
           role="alert"
         >
-          {error ?? "Only an agent can use attachments. Choose one below."}
+          {error ?? "Only an agent can use attachments or a pointed place. Choose one below."}
         </p>
       ) : null}
       <div className="flex h-12 items-center gap-1 px-2 pb-2">

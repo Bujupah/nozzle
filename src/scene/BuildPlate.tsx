@@ -2,7 +2,8 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Clock } from "@/lib/clock";
-import type { Axis, Bed, MeshBuffers, Version, View } from "@/lib/types";
+import type { Axis, Bed, Mark, MarkKind, MeshBuffers, Version, View } from "@/lib/types";
+import { Point } from "@/scene/Point";
 import { CameraRig, type Insets } from "@/scene/CameraRig";
 import { arrange, assemblyBox, draftBox, layoutOf, printBox } from "@/scene/layout";
 import { Measure } from "@/scene/Measure";
@@ -26,6 +27,9 @@ type Props = {
   /** Cuts the part open across one axis. */
   section: { axis: Axis; at: Clock } | null;
   measuring: boolean;
+  pointing: boolean;
+  markKind: MarkKind;
+  onMark: (mark: Mark) => void;
   overhang: boolean;
   view: View | null;
   viewKey: number;
@@ -36,8 +40,28 @@ type Props = {
 };
 
 export function BuildPlate(props: Props) {
-  const { bed, versions, draft, assembled, hidden, motion, apart, section, measuring, overhang } =
-    props;
+  const {
+    bed,
+    versions,
+    draft,
+    assembled,
+    hidden,
+    motion,
+    apart,
+    section,
+    measuring,
+    pointing,
+    markKind,
+    onMark,
+    overhang,
+  } = props;
+  const pickMesh = versions[0]?.mesh ?? null;
+  const pickShift = useMemo((): [number, number, number] => {
+    const bounds = versions[0]?.report.bounds;
+    if (!bounds) return [0, 0, 0];
+    const { min, max } = bounds;
+    return [-(min.x + max.x) / 2, -(min.y + max.y) / 2, -min.z];
+  }, [versions]);
   const placed = useMemo(() => arrange(versions), [versions]);
   const assembly = (!draft && assembled && versions[0]?.assembly) || null;
   const layout = useMemo(() => (assembly ? layoutOf(assembly) : null), [assembly]);
@@ -63,7 +87,7 @@ export function BuildPlate(props: Props) {
       flat
       shadows="percentage"
       frameloop="demand"
-      gl={{ antialias: true, localClippingEnabled: true }}
+      gl={{ antialias: true, localClippingEnabled: true, preserveDrawingBuffer: true }}
       dpr={[1, 2]}
     >
       <hemisphereLight args={["#ffffff", "#efe8d8", 1.85]} />
@@ -72,9 +96,17 @@ export function BuildPlate(props: Props) {
       {tooBig ? <BuildVolume bed={bed} /> : null}
       <Measure
         key={`${measuring}-${assembled}-${versions.map((v) => v.attempt).join()}`}
-        active={measuring}
+        active={measuring && !pointing}
         planes={planes}
       >
+        <Point
+          active={pointing && !draft}
+          kind={markKind}
+          mesh={pickMesh}
+          shift={pickShift}
+          part={null}
+          onMark={onMark}
+        >
         {draft ? (
           <DraftPart
             mesh={draft.mesh}
@@ -103,6 +135,7 @@ export function BuildPlate(props: Props) {
             />
           ))
         )}
+        </Point>
       </Measure>
       {section && planes ? <Cut {...section} apart={apart} plane={planes[0]} frame={frame} /> : null}
       <CameraRig

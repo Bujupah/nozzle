@@ -40,6 +40,7 @@ function upgraded(session: Session): Session {
     ...t,
     pictures: t.pictures ?? [],
     models: t.models ?? [],
+    marks: t.marks ?? [],
     opened: t.opened ?? null,
   });
   return {
