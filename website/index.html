@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nozzle — describe a part, print the mesh</title>
+    <meta name="description" content="Nozzle is a desktop app for 3D printing. Describe a part in ordinary words, check it on the print plate, and export a 3MF or STL.">
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="#top">
+        <img src="icon.svg" alt="">
+        Nozzle
+      </a>
+      <nav>
+        <a href="#make">Make a part</a>
+        <a href="#made">Examples</a>
+        <a href="#features">Features</a>
+        <a class="button" href="https://github.com/Bujupah/nozzle/releases">Download</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <h1>Describe a part. Print the mesh.</h1>
+        <p>Nozzle is a desktop app for 3D printing. You say what you want, in ordinary words, and it builds a mesh you can check, change, and send to a slicer.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/Bujupah/nozzle/releases">Download Nozzle</a>
+          <a class="button quiet" href="https://github.com/Bujupah/nozzle">View the source</a>
+        </div>
+        <figure class="shot">
+          <img src="media/open.jpg" alt="Nozzle when it opens, with an empty print plate and a prompt that says what do you want to print">
+        </figure>
+      </section>
+
+      <section class="section" id="make">
+        <div class="split">
+          <div>
+            <h2>Ask for the part.</h2>
+            <p class="lead">Start from an example, or type the size you need. The part appears on the plate, with the sizes and the print checks beside it.</p>
+          </div>
+          <figure class="shot">
+            <img src="media/make.gif" alt="A phone stand appearing on the print plate after the example is chosen">
+          </figure>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="split">
+          <div>
+            <h2>Change a size. The part follows.</h2>
+            <p class="lead">The numbers on the right belong to the part. Change the width, and Nozzle rebuilds it without starting the conversation over.</p>
+          </div>
+          <figure class="shot">
+            <img src="media/resize.gif" alt="A phone stand growing wider after its width is changed from 80 mm to 100 mm">
+          </figure>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="split">
+          <div>
+            <h2>Point at the place to change.</h2>
+            <p class="lead">Mark a surface, a part, or an area, then say what should be different there. The next message carries that place with it.</p>
+          </div>
+          <figure class="shot">
+            <img src="media/point.gif" alt="The front face of a phone stand highlighted after it is pointed at">
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="made">
+        <h2>Parts people actually print.</h2>
+        <p class="lead">A phone case with artwork, gears that turn together, a fork taken from an assembly drawing. Each one stays editable after it is made.</p>
+        <div class="gallery">
+          <figure>
+            <img src="media/phone-case.jpg" alt="A pink two-part phone case on the print plate">
+            <figcaption>A phone case, split so the back and the front can be printed apart.</figcaption>
+          </figure>
+          <figure>
+            <img src="media/mechanical.jpg" alt="A pink gear and a yellow gear on a base">
+            <figcaption>Two gears on a base, ready to turn together.</figcaption>
+          </figure>
+          <figure>
+            <img src="media/assembly-drawing.jpg" alt="A fork end standing on the print plate, made from a drawing">
+            <figcaption>A fork made from an assembly drawing dropped into the prompt.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <h2>What you can do with it.</h2>
+        <p class="lead">The plate is the workbench. The conversation is how you change the part.</p>
+        <ul class="features">
+          <li><strong>Watch it being written</strong><span>While the source is still coming in, Nozzle builds what is finished and shows the part growing.</span></li>
+          <li><strong>Check it before you print</strong><span>Size, wall thickness, overhangs, and whether it fits the bed sit beside the model.</span></li>
+          <li><strong>Colour and assemblies</strong><span>Colours go into the 3MF. Parts that fit together can be shown assembled, and a motion can be played.</span></li>
+          <li><strong>Pictures and files</strong><span>Drop a drawing, a photo, a 3MF, or an STL. An empty plate opens the model. A conversation attaches it.</span></li>
+          <li><strong>Measure, cut, and look</strong><span>Measure between two points, cut the part open, and turn on the overhangs that need support.</span></li>
+          <li><strong>Export for the slicer</strong><span>Save a 3MF when the colours matter, or an STL when they do not.</span></li>
+        </ul>
+      </section>
+
+      <section class="section" id="writers">
+        <h2>Choose who writes the part.</h2>
+        <p class="lead">The prompt stays the same. You pick the writer next to it.</p>
+        <div class="writers">
+          <article>
+            <h3>An agent on your computer</h3>
+            <p>Claude Code, Codex, Cursor, or Kimi, using the login you already have. Settings can also add another ACP client by the command that starts it.</p>
+          </article>
+          <article>
+            <h3>A model with an API key</h3>
+            <p>OpenAI, Anthropic, Gemini, OpenRouter, and other OpenAI-compatible services. The key stays in the system keychain.</p>
+          </article>
+          <article>
+            <h3>Built-in rules</h3>
+            <p>No account and no key. These know boxes, plates, brackets, phone stands, and the other simple shapes.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Get the app.</h2>
+        <p class="lead">Builds are on the releases page. They are not signed with a developer certificate yet, so macOS and Windows will warn you the first time you open one.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/Bujupah/nozzle/releases">Download for Mac or Windows</a>
+          <a class="button quiet" href="https://github.com/Bujupah/nozzle#build-from-source">Build from source</a>
+        </div>
+      </section>
+
+      <p class="foot">Nozzle is open source. <a href="https://github.com/Bujupah/nozzle">github.com/Bujupah/nozzle</a></p>
+    </main>
+  </body>
+</html>
