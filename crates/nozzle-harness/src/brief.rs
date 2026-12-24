@@ -30,6 +30,9 @@ fit together. Holes for screws need clearance too: 3.4 mm for M3, 4.5 mm for M4,
 words, because the user edits them with input fields: width = 60; // [20:200] Width (mm)
 - Give a range only to sizes worth editing, at most ten. Other numbers need no comment.
 - Compute everything else from those sizes, so the part stays correct when one of them changes.
+- The user watches the part grow while you write, so write in this order: the sizes; then the \
+statements that place or combine the modules, such as difference() { body(); holes(); }; then one \
+module without parameters for each part or feature, named after it, the largest first.
 - Set $fn = 64 for round shapes. Use more only for large curves.
 - Not available: include, use, surface, function literals, and libraries such as BOSL2.
 
@@ -161,6 +164,44 @@ pub fn request(req: &JobRequest, models: &[ModelNote]) -> String {
             shown.join(", ")
         );
     }
+    if !req.marks.is_empty() {
+        out.push_str("\nThe user pointed at these places on the current part. Change those places, and leave the rest unless the message asks otherwise. Coordinates are in millimetres, in the pose shown on the plate:\n");
+        for (i, mark) in req.marks.iter().enumerate() {
+            let _ = write!(
+                out,
+                "- {}. {} ({})",
+                i + 1,
+                mark.label,
+                mark.kind
+            );
+            if let Some(part) = &mark.part {
+                let _ = write!(out, ", part {part}");
+            }
+            let _ = write!(
+                out,
+                ": centre {}, {}, {}; size {} × {} × {}",
+                fmt(mark.centre[0]),
+                fmt(mark.centre[1]),
+                fmt(mark.centre[2]),
+                fmt(mark.size[0]),
+                fmt(mark.size[1]),
+                fmt(mark.size[2]),
+            );
+            if let Some(normal) = mark.normal {
+                let _ = write!(
+                    out,
+                    "; normal {}, {}, {}",
+                    fmt(normal[0]),
+                    fmt(normal[1]),
+                    fmt(normal[2])
+                );
+            }
+            if mark.picture.is_some() {
+                out.push_str("; a picture of this place is attached");
+            }
+            out.push('\n');
+        }
+    }
     let _ = write!(out, "\nThe user's message:\n{}\n", req.prompt);
     out
 }
@@ -256,6 +297,26 @@ pub fn read_reply(reply: &str) -> (String, Option<String>) {
     (said.trim().to_string(), source)
 }
 
+/// The source in a reply that is still being written.
+pub fn source_so_far(reply: &str) -> Option<&str> {
+    let mut source = None;
+    let mut inside = false;
+    let mut at = 0;
+    for line in reply.split_inclusive('\n') {
+        let next = at + line.len();
+        if line.trim_start().starts_with("```") {
+            inside = !inside && line.ends_with('\n');
+            if inside {
+                source = Some(next..next);
+            }
+        } else if let Some(source) = source.as_mut().filter(|_| inside) {
+            source.end = next;
+        }
+        at = next;
+    }
+    reply.get(source?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -269,6 +330,15 @@ mod tests {
         assert_eq!(read_reply("How wide?"), ("How wide?".into(), None));
         let cut_off = read_reply("A box.\n```\ncube(5);");
         assert_eq!(cut_off.1.as_deref(), Some("cube(5);\n"));
+    }
+
+    #[test]
+    fn a_source_is_found_while_it_is_written() {
+        assert_eq!(source_so_far("A box.\n```open"), None);
+        assert_eq!(source_so_far("A box.\n```openscad\n"), Some(""));
+        assert_eq!(source_so_far("A box.\n```openscad\ncube(5);\ncu"), Some("cube(5);\ncu"));
+        assert_eq!(source_so_far("```\ncube(5);\n```\nDone."), Some("cube(5);\n"));
+        assert_eq!(source_so_far("```\na;\n```\nor\n```\nb;\n"), Some("b;\n"));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-import { Blocks, Layers, Printer, Ruler, SquareSplitHorizontal } from "lucide-react";
+import { Blocks, Crosshair, Layers, Printer, Ruler, SquareSplitHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -7,7 +7,7 @@ import type { StageState } from "@/hooks/useStage";
 
 /** Ways to look into the part. The labels give way to icons in a narrow window. */
 export function ToolBar({ stage }: { stage: StageState }) {
-  const { assembly, assembled, compared, overhang, axis, measuring } = stage;
+  const { assembly, assembled, compared, overhang, axis, measuring, pointing } = stage;
   return (
     <div className="flex w-fit items-center gap-0.5 rounded-2xl bg-card p-1 text-muted-foreground shadow-panel">
       {assembly && !compared ? (
@@ -48,6 +48,14 @@ export function ToolBar({ stage }: { stage: StageState }) {
         icon={<Ruler />}
         on={measuring}
         onChange={stage.setMeasuring}
+      />
+      <Tool
+        label="Point"
+        hint="Point at a surface, a part, or an area"
+        shortcut="s"
+        icon={<Crosshair />}
+        on={pointing}
+        onChange={stage.setPointing}
       />
     </div>
   );

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::eval::{run_parts, Piece};
 use super::syntax::{parse, Stmt};
-use super::{guard, CadError, Scene};
+use super::{guard, CadError, Scene, TIME_LIMIT};
 use crate::color::Palette;
 use crate::mesh::{place, MeshBuffers, TriMesh};
 use crate::models::Library;
@@ -115,7 +115,7 @@ struct Frame {
 /// parts that run into each other.
 pub fn assemble(source: &str, library: &Library, stop: &Stop) -> Result<Assembly, CadError> {
     let stmts = parse(source)?;
-    guard(stop, |token| build(&stmts, library, &token))
+    guard(stop, TIME_LIMIT, |token| build(&stmts, library, &token))
 }
 
 fn build(stmts: &[Stmt], library: &Library, token: &CancelToken) -> Result<Assembly, CadError> {

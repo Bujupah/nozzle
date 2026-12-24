@@ -2,7 +2,10 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import type {
   AgentInfo,
   AgentModels,
+  ConnectionDraft,
+  ConnectionInfo,
   ExportFormat,
+  Preset,
   HarnessEvent,
   JobRequest,
   MeshBuffers,
@@ -29,6 +32,19 @@ async function call<T>(command: string, route: string, args: Record<string, stri
 export const listAgents = () => call<AgentInfo[]>("list_agents", "agents", {});
 export const agentModels = (id: string) => call<AgentModels>("agent_models", "models", { id });
 export const setUpAgent = (id: string) => call<null>("set_up_agent", "set-up", { id });
+export const listPresets = () => call<Preset[]>("list_presets", "presets", {});
+export const listConnections = () => call<ConnectionInfo[]>("list_connections", "connections", {});
+export const forgetConnection = (id: string) => call<null>("forget_connection", "forget-connection", { id });
+export const modelChecks = () => call<number>("model_checks", "checks", {});
+export async function setModelChecks(checks: number): Promise<number> {
+  if (isDesktop) return invoke<number>("set_model_checks", { checks });
+  return (await post("set-checks", { checks })).json() as Promise<number>;
+}
+
+export async function saveConnection(draft: ConnectionDraft): Promise<ConnectionInfo> {
+  if (isDesktop) return invoke<ConnectionInfo>("save_connection", { draft });
+  return (await post("save-connection", draft)).json() as Promise<ConnectionInfo>;
+}
 export const stopHarness = () => call<null>("stop_harness", "stop", {});
 
 /** Keeps a copy of a model file for parts to import. Returns the name it got. */
@@ -77,4 +93,9 @@ export async function exportMesh(
 
 export async function revealPath(path: string): Promise<void> {
   await invoke("reveal_path", { path });
+}
+
+export async function exportSource(source: string, name: string): Promise<string | null> {
+  if (!isDesktop) throw new Error("Saving files needs the Nozzle desktop app.");
+  return invoke<string | null>("export_source", { source, name });
 }

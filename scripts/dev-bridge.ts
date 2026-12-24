@@ -32,7 +32,10 @@ export function devBridge(root: string): Plugin {
         body += chunk;
       });
       req.on("end", () => {
-        const child = spawn(binary, [...toArgs(body), "--data", dataDir], { cwd: tmpdir() });
+        const child = spawn(binary, [...toArgs(body), "--data", dataDir], {
+          cwd: tmpdir(),
+          env: { ...process.env, NOZZLE_KEY_FILE: path.join(dataDir, "keys.json") },
+        });
         res.setHeader("content-type", "application/x-ndjson");
         if (isJob) {
           job = child;
@@ -83,6 +86,42 @@ export function devBridge(root: string): Plugin {
       middlewares.use("/__nozzle/agents", handle(() => ["--agents"]));
       middlewares.use("/__nozzle/models", handle((body) => ["--models", agentId(body)]));
       middlewares.use("/__nozzle/set-up", handle((body) => ["--set-up", agentId(body)]));
+      middlewares.use("/__nozzle/connections", handle(() => ["--connections"]));
+      middlewares.use("/__nozzle/presets", handle(() => ["--presets"]));
+      middlewares.use("/__nozzle/checks", handle(() => ["--checks"]));
+      middlewares.use("/__nozzle/set-checks", handle((body) => ["--set-checks", String((JSON.parse(body) as { checks: number }).checks)]));
+      middlewares.use("/__nozzle/forget-connection", handle((body) => ["--forget-connection", agentId(body)]));
+      middlewares.use("/__nozzle/save-connection", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end();
+          return;
+        }
+        let body = "";
+        req.setEncoding("utf8");
+        req.on("data", (chunk: string) => {
+          body += chunk;
+        });
+        req.on("end", () => {
+          const child = spawn(binary, ["--save-connection", "--data", dataDir], {
+            cwd: tmpdir(),
+            env: { ...process.env, NOZZLE_KEY_FILE: path.join(dataDir, "keys.json") },
+          });
+          child.stdin.end(`${body}\n`);
+          let output = "";
+          let errors = "";
+          child.stdout.on("data", (chunk) => {
+            output += chunk;
+          });
+          child.stderr.on("data", (chunk) => {
+            errors += chunk;
+          });
+          child.on("close", (code) => {
+            res.statusCode = code === 0 ? 200 : 500;
+            res.end(code === 0 ? output : errors.trim());
+          });
+        });
+      });
       middlewares.use("/__nozzle/keep", keep);
       middlewares.use("/__nozzle/stop", (_req, res) => {
         job?.stdin?.write("stop\n");

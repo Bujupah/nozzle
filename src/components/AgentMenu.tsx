@@ -68,7 +68,7 @@ export function AgentMenu({ agents: state, disabled }: { agents: Agents; disable
         ))}
         {agents?.length === 0 ? (
           <p className="px-2 py-1.5 text-xs leading-snug text-muted-foreground">
-            Install Claude Code, Codex, Cursor's CLI or Kimi to have an agent write parts.
+            Install a coding agent, or add a model with an API key in Settings.
           </p>
         ) : null}
 

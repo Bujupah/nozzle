@@ -7,6 +7,7 @@ import type {
   Exchange,
   HarnessEvent,
   JobRequest,
+  Mark,
   Picture,
   Session,
   StepEvent,
@@ -47,6 +48,9 @@ function append(events: StepEvent[], event: StepEvent): StepEvent[] {
   ) {
     return [...events.slice(0, -1), { ...last, text: last.text + event.text }];
   }
+  if (event.type === "part_grew") {
+    return [...events.filter((e) => e.type !== "part_grew" || e.attempt !== event.attempt), event];
+  }
   return [...events, event];
 }
 
@@ -61,6 +65,11 @@ function recall(session: Session): Exchange[] {
 }
 
 const KEPT_PICTURES = 4;
+
+function checks(): number {
+  const saved = Number(localStorage.getItem("nozzle.checks"));
+  return saved >= 1 && saved <= 3 ? saved : 3;
+}
 
 function titleOf(turn: Turn): string {
   return turn.opened?.replace(/\.[^.]+$/, "") ?? turn.text;
@@ -126,6 +135,7 @@ type RunOptions = {
   colors?: Record<string, string>;
   pictures?: Picture[];
   models?: string[];
+  marks?: Mark[];
   /** A model file to put on the plate as it is. */
   opened?: string;
   fix?: boolean;
@@ -139,6 +149,12 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
   const busy = session.turns.some((t) => t.status === "running");
   const current: Version | null =
     session.versions.find((v) => v.attempt === session.selected) ?? null;
+  const growing = session.turns.find((t) => t.status === "running");
+  const grown = growing?.events.findLast((e) => e.type === "part_grew");
+  const draft =
+    grown?.type === "part_grew" && !session.versions.some((v) => v.attempt === grown.attempt)
+      ? grown
+      : null;
 
   const refresh = useCallback(async () => {
     try {
@@ -168,6 +184,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
       colors = {},
       pictures = [],
       models = [],
+      marks = [],
       opened,
       fix = false,
     }: RunOptions) => {
@@ -187,6 +204,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
         error: null,
         pictures,
         models,
+        marks,
         opened: opened ?? null,
       };
       dispatch({ type: "turn_started", turn });
@@ -202,10 +220,11 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
         // Agents start afresh with every message, so earlier attachments go along.
         pictures: [...from.turns.flatMap((t) => t.pictures), ...pictures].slice(-KEPT_PICTURES),
         models: [...new Set([...from.turns.flatMap((t) => t.models), ...models])],
+        marks,
         open: opened ?? null,
         fix,
         first_attempt: Math.max(0, ...from.versions.map((v) => v.attempt)) + 1,
-        max_attempts: origin === "message" ? 3 : 1,
+        max_attempts: origin === "message" ? checks() : 1,
       };
       let error: string | null = null;
       try {
@@ -251,6 +270,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
   return {
     session,
     current,
+    draft,
     busy,
     history,
     storageError,

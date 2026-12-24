@@ -6,7 +6,9 @@ use std::process::ExitCode;
 use std::thread;
 
 use nozzle_harness::agents::{self, AgentChoice};
+use nozzle_harness::connections::{self, ConnectionDraft};
 use nozzle_harness::events::{HarnessEvent, JobRequest};
+use nozzle_harness::mesh::MeshBuffers;
 use nozzle_harness::models::Library;
 use nozzle_harness::pipeline::run_job;
 use nozzle_harness::spec::Bed;
@@ -23,6 +25,12 @@ nozzle-harness --models <id>    list the models an agent offers
 nozzle-harness --set-up <id>    download the adapter an agent needs
 nozzle-harness --keep <file>    copy a 3MF or STL file to where parts can import it
 nozzle-harness --open <file>    build a part from such a file
+nozzle-harness --connections    list the model services that were added
+nozzle-harness --presets        list the known model services
+nozzle-harness --save-connection  read one JSON connection from standard input
+nozzle-harness --forget-connection <id>
+nozzle-harness --checks         show how many versions a model may write
+nozzle-harness --set-checks <1-3>
 
 Prints one JSON event per line. Mesh data is left out unless --mesh or --request is used.";
 
@@ -33,6 +41,12 @@ enum Task {
     SetUp(String),
     Keep(PathBuf),
     Open(PathBuf),
+    Connections,
+    Presets,
+    SaveConnection,
+    Forget(String),
+    Checks,
+    SetChecks(u32),
 }
 
 fn main() -> ExitCode {
@@ -76,6 +90,29 @@ fn main() -> ExitCode {
             "--set-up" => value(&mut args, &arg).map(|id| task = Task::SetUp(id)),
             "--keep" => value(&mut args, &arg).map(|path| task = Task::Keep(path.into())),
             "--open" => value(&mut args, &arg).map(|path| task = Task::Open(path.into())),
+            "--connections" => {
+                task = Task::Connections;
+                Ok(())
+            }
+            "--presets" => {
+                task = Task::Presets;
+                Ok(())
+            }
+            "--save-connection" => {
+                task = Task::SaveConnection;
+                Ok(())
+            }
+            "--forget-connection" => value(&mut args, &arg).map(|id| task = Task::Forget(id)),
+            "--checks" => {
+                task = Task::Checks;
+                Ok(())
+            }
+            "--set-checks" => value(&mut args, &arg).and_then(|v| {
+                task = Task::SetChecks(
+                    v.parse().map_err(|_| format!("--set-checks expects a number, got {v}"))?,
+                );
+                Ok(())
+            }),
             "--mesh" => {
                 include_mesh = true;
                 Ok(())
@@ -112,7 +149,20 @@ fn main() -> ExitCode {
             Err(message) => print(Err::<(), _>(message)),
         },
         Task::SetUp(id) => print(agents::install_adapter(&id, &data_dir)),
+        Task::Connections => print(Ok(connections::list(&data_dir))),
+        Task::Presets => print(Ok(connections::PRESETS)),
+        Task::SaveConnection => print(save_connection(&data_dir)),
+        Task::Forget(id) => print(connections::remove(&data_dir, &id)),
+        Task::Checks => print(Ok(connections::load(&data_dir).checks)),
+        Task::SetChecks(checks) => print(connections::set_checks(&data_dir, checks).map(|s| s.checks)),
     }
+}
+
+fn save_connection(data_dir: &Path) -> Result<connections::ConnectionInfo, String> {
+    let mut line = String::new();
+    io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
+    let draft: ConnectionDraft = serde_json::from_str(&line).map_err(|e| format!("bad connection: {e}"))?;
+    connections::put(data_dir, draft)
 }
 
 fn keep(path: &Path, data_dir: &Path) -> Result<String, String> {
@@ -123,12 +173,14 @@ fn keep(path: &Path, data_dir: &Path) -> Result<String, String> {
 
 fn build(req: JobRequest, stop: &Stop, include_mesh: bool) -> ExitCode {
     let result = run_job(req, stop, |mut event| {
-        if let (HarnessEvent::VersionReady { version }, false) = (&mut event, include_mesh) {
-            version.mesh.positions.clear();
-            version.mesh.indices.clear();
-            version.mesh.colors.clear();
-            version.assembly = None;
-            version.thumbnail.clear();
+        match &mut event {
+            HarnessEvent::VersionReady { version } if !include_mesh => {
+                version.mesh = MeshBuffers::default();
+                version.assembly = None;
+                version.thumbnail.clear();
+            }
+            HarnessEvent::PartGrew { mesh, .. } if !include_mesh => *mesh = MeshBuffers::default(),
+            _ => {}
         }
         print_line(&event);
     });

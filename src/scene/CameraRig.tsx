@@ -27,6 +27,8 @@ type Props = {
   view: View | null;
   /** Changes whenever the camera should be placed again, even for the same view. */
   viewKey: number;
+  /** Ease to the new place. Off when the user asked for less motion. */
+  glide: boolean;
   /** How much of each side is covered by panels, in pixels. */
   insets: Insets;
   onFreeOrbit: () => void;
@@ -34,7 +36,7 @@ type Props = {
   onTurn: (matrix: THREE.Matrix4) => void;
 };
 
-export function CameraRig({ frame, bed, view, viewKey, insets, onFreeOrbit, onTurn }: Props) {
+export function CameraRig({ frame, bed, view, viewKey, glide, insets, onFreeOrbit, onTurn }: Props) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const perspective = useRef<THREE.PerspectiveCamera>(null);
   const ortho = useRef<THREE.OrthographicCamera>(null);
@@ -45,8 +47,34 @@ export function CameraRig({ frame, bed, view, viewKey, insets, onFreeOrbit, onTu
   const lastFlat = useRef(false);
   if (view) lastFlat.current = view !== "iso";
   const flat = lastFlat.current;
+  const placed = useRef(false);
+  const ease = useRef<{
+    from: THREE.Vector3;
+    to: THREE.Vector3;
+    fromTarget: THREE.Vector3;
+    toTarget: THREE.Vector3;
+    fromZoom: number;
+    toZoom: number;
+    started: number;
+  } | null>(null);
 
-  useFrame(({ camera }) => onTurn(camera.matrixWorldInverse));
+  useFrame(({ camera }) => {
+    onTurn(camera.matrixWorldInverse);
+    const motion = ease.current;
+    const orbit = controls.current;
+    if (!motion || !orbit) return;
+    const t = Math.min(1, (performance.now() - motion.started) / 280);
+    const k = 1 - (1 - t) ** 3;
+    camera.position.lerpVectors(motion.from, motion.to, k);
+    orbit.target.lerpVectors(motion.fromTarget, motion.toTarget, k);
+    if (camera instanceof THREE.OrthographicCamera) {
+      camera.zoom = motion.fromZoom + (motion.toZoom - motion.fromZoom) * k;
+      camera.updateProjectionMatrix();
+    }
+    orbit.update();
+    invalidate();
+    if (t >= 1) ease.current = null;
+  });
 
   const { left, right: far, top, bottom } = insets;
   const clear = {
@@ -77,6 +105,9 @@ export function CameraRig({ frame, bed, view, viewKey, insets, onFreeOrbit, onTu
     const direction = new THREE.Vector3(...DIRECTIONS[view]).normalize();
     const camera = view === "iso" ? perspective.current : ortho.current;
     if (!camera) return;
+    const from = camera.position.clone();
+    const fromTarget = orbit.target.clone();
+    const fromZoom = camera instanceof THREE.OrthographicCamera ? camera.zoom : 1;
 
     // Measure the framed box in screen axes so it fills the pane from any side.
     camera.position.copy(target).addScaledVector(direction, 1);
@@ -100,10 +131,44 @@ export function CameraRig({ frame, bed, view, viewKey, insets, onFreeOrbit, onTu
       camera.zoom = Math.min(clear.width / width, clear.height / height) / margin;
     }
     camera.updateProjectionMatrix();
-    orbit.target.copy(target);
-    orbit.update();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (glide && placed.current && !reduce) {
+      ease.current = {
+        from,
+        to: camera.position.clone(),
+        fromTarget,
+        toTarget: target.clone(),
+        fromZoom,
+        toZoom: camera instanceof THREE.OrthographicCamera ? camera.zoom : 1,
+        started: performance.now(),
+      };
+      camera.position.copy(from);
+      orbit.target.copy(fromTarget);
+      if (camera instanceof THREE.OrthographicCamera) {
+        camera.zoom = fromZoom;
+        camera.updateProjectionMatrix();
+      }
+    } else {
+      ease.current = null;
+      orbit.target.copy(target);
+      orbit.update();
+    }
+    placed.current = true;
     invalidate();
-  }, [activeControls, bed, flat, frame, invalidate, clear.height, clear.width, size.height, size.width, view, viewKey]);
+  }, [
+    activeControls,
+    bed,
+    flat,
+    frame,
+    glide,
+    invalidate,
+    clear.height,
+    clear.width,
+    size.height,
+    size.width,
+    view,
+    viewKey,
+  ]);
 
   return (
     <>

@@ -1,8 +1,8 @@
 import type { Matrix4 } from "three";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClock } from "@/lib/clock";
-import type { Assembly, Axis, Version, View } from "@/lib/types";
-import { isCycle } from "@/scene/layout";
+import type { Assembly, Axis, MeshBuffers, Version, View } from "@/lib/types";
+import { isCycle, meshBounds } from "@/scene/layout";
 
 const MAX_COMPARED = 3;
 const MOTION_SECONDS = 2.5;
@@ -29,11 +29,20 @@ function createTurn() {
 
 export type Turning = ReturnType<typeof createTurn>;
 
+type Draft = { mesh: MeshBuffers; assembled: boolean } | null;
+
 /** What is shown on the plate, and how it is looked at. */
-export function useStage(sessionId: string, versions: Version[], current: Version | null) {
+export function useStage(
+  sessionId: string,
+  versions: Version[],
+  current: Version | null,
+  draft: Draft,
+) {
   const [camera, setCamera] = useState<{ view: View | null; key: number }>({ view: "iso", key: 0 });
   const [overhang, setOverhang] = useState(true);
   const [measuring, setMeasuring] = useState(false);
+  const [pointing, setPointing] = useState(false);
+  const [markKind, setMarkKind] = useState<"surface" | "part" | "area">("surface");
   const [axis, setAxis] = useState<Axis | null>(null);
   const [together, setTogether] = useState(true);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -41,7 +50,7 @@ export function useStage(sessionId: string, versions: Version[], current: Versio
   const [turning] = useState(createTurn);
   const [cut] = useState(() => createClock(0.5, CUT_SECONDS));
 
-  const assembly: Assembly | null = current?.assembly ?? null;
+  const assembly: Assembly | null = draft ? null : (current?.assembly ?? null);
   const assembled = assembly !== null && together && !compared;
   const motion = useMemo(
     () => createClock(0, MOTION_SECONDS, assembly && isCycle(assembly) ? "again" : "back"),
@@ -65,10 +74,25 @@ export function useStage(sessionId: string, versions: Version[], current: Versio
     setCompared(null);
     fit();
   }, [fit, latest, sessionId]);
+  const framed = useRef({ span: 0, fits: 0 });
+  const span = draft ? Math.max(...Object.values(meshBounds(draft.mesh).size), 1) : 0;
+  useEffect(() => {
+    if (!draft) {
+      framed.current = { span: 0, fits: 0 };
+      return;
+    }
+    // Once the user has turned the view, leave the camera where they put it.
+    if (camera.view === null) return;
+    const grew = framed.current.span === 0 || span > framed.current.span * 1.15;
+    if (!grew || framed.current.fits >= 4) return;
+    framed.current = { span, fits: framed.current.fits + 1 };
+    refit();
+  }, [camera.view, draft, refit, span]);
   useEffect(() => {
     setHidden(new Set());
     setAxis(null);
     setMeasuring(false);
+    setPointing(false);
   }, [sessionId]);
 
   const compare = useCallback(
@@ -125,6 +149,8 @@ export function useStage(sessionId: string, versions: Version[], current: Versio
     camera,
     turning,
     shown,
+    draft,
+    glide: draft !== null,
     assembly,
     assembled,
     motion,
@@ -133,6 +159,10 @@ export function useStage(sessionId: string, versions: Version[], current: Versio
     compared,
     overhang,
     measuring,
+    pointing,
+    markKind,
+    setPointing,
+    setMarkKind,
     axis,
     cut,
     setView,

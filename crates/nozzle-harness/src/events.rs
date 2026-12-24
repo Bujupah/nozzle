@@ -33,6 +33,9 @@ pub struct JobRequest {
     pub pictures: Vec<Picture>,
     /// Model files attached to the message, by the names they are imported by.
     pub models: Vec<String>,
+    /// Places on the part that the user pointed at.
+    #[serde(default)]
+    pub marks: Vec<Mark>,
     /// A model file to put on the plate as it is.
     pub open: Option<String>,
     /// Apply the suggested fix for `base` instead of reading a prompt.
@@ -53,6 +56,21 @@ pub struct Picture {
 pub struct Exchange {
     pub user: String,
     pub reply: String,
+}
+
+/// A place on the part that the user pointed at.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Mark {
+    pub kind: String,
+    pub label: String,
+    #[serde(default)]
+    pub part: Option<String>,
+    pub centre: [f64; 3],
+    #[serde(default)]
+    pub normal: Option<[f64; 3]>,
+    pub size: [f64; 3],
+    #[serde(default)]
+    pub picture: Option<Picture>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -103,6 +121,15 @@ pub enum HarnessEvent {
         attempt: u32,
         thought: bool,
         text: String,
+    },
+    /// The part as far as it is written. It replaces the one before it.
+    PartGrew {
+        attempt: u32,
+        mesh: MeshBuffers,
+        /// The parts are shown put together, not laid out for printing.
+        assembled: bool,
+        /// Parts and features finished so far that the part did not have before.
+        added: Vec<String>,
     },
     /// What the agent said, without its code.
     AgentMessage {
@@ -176,6 +203,7 @@ impl HarnessEvent {
             Self::AttemptStarted { .. } => "attempt_started",
             Self::AgentActivity { .. } => "agent_activity",
             Self::AgentText { .. } => "agent_text",
+            Self::PartGrew { .. } => "part_grew",
             Self::AgentMessage { .. } => "agent_message",
             Self::ToolRefused { .. } => "tool_refused",
             Self::SpecParsed { .. } => "spec_parsed",

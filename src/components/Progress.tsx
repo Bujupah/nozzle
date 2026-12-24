@@ -19,6 +19,7 @@ export function Progress({ events }: { events: StepEvent[] }) {
   const label =
     activity?.type === "agent_activity" ? LABELS[activity.activity](activity.agent) : "Building";
   const last = at >= 0 ? events[events.length - 1] : undefined;
+  const grown = events.findLast((e) => e.type === "part_grew");
 
   return (
     <div className="flex flex-col gap-2">
@@ -27,6 +28,9 @@ export function Progress({ events }: { events: StepEvent[] }) {
         {label}
         <Seconds key={at} />
       </p>
+      {grown?.type === "part_grew" && grown.added.length > 0 ? (
+        <p className="text-[13px] text-muted-foreground">Added: {grown.added.join(", ")}</p>
+      ) : null}
       {last?.type === "agent_text" ? (
         <p className="line-clamp-3 text-[13px] break-words text-muted-foreground">
           {last.thought ? tail(last.text) : soFar(last.text)}

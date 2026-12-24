@@ -24,6 +24,7 @@ export function useShortcuts(stage: StageState, actions: Actions) {
       o: () => stage.setOverhang(!stage.overhang),
       x: () => hasPart && stage.setAxis(stage.axis ? null : "y"),
       m: () => hasPart && stage.setMeasuring(!stage.measuring),
+      s: () => hasPart && stage.setPointing(!stage.pointing),
       a: () => stage.assembly && stage.setAssembled(!stage.assembled),
       " ": () => stage.assembled && stage.motion.toggle(),
       "[": () => actions.onStep(-1),

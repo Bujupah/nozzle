@@ -103,10 +103,53 @@ export type AgentModels = {
 
 export type AgentChoice = { id: string; model: string | null };
 
+export type Protocol = "openai" | "anthropic";
+
+export type Preset = {
+  id: string;
+  name: string;
+  protocol: Protocol;
+  base: string;
+  needs_key: boolean;
+};
+
+export type ConnectionInfo = {
+  id: string;
+  name: string;
+  preset: string;
+  protocol: Protocol;
+  base: string;
+  needs_key: boolean;
+  has_key: boolean;
+};
+
+export type ConnectionDraft = {
+  id: string | null;
+  name: string;
+  preset: string;
+  protocol: Protocol;
+  base: string;
+  needs_key: boolean;
+  key: string | null;
+};
+
 export type Activity = "connecting" | "writing" | "correcting" | "reviewing";
 
 /** An image encoded as base64. */
 export type Picture = { mime: string; data: string };
+
+export type MarkKind = "surface" | "part" | "area";
+
+/** A place on the part that the user pointed at. */
+export type Mark = {
+  kind: MarkKind;
+  label: string;
+  part: string | null;
+  centre: [number, number, number];
+  normal: [number, number, number] | null;
+  size: [number, number, number];
+  picture: Picture | null;
+};
 
 export type Exchange = { user: string; reply: string };
 
@@ -114,6 +157,15 @@ export type HarnessEvent =
   | { type: "attempt_started"; attempt: number; reason: string }
   | { type: "agent_activity"; attempt: number; agent: string; activity: Activity }
   | { type: "agent_text"; attempt: number; thought: boolean; text: string }
+  | {
+      type: "part_grew";
+      attempt: number;
+      mesh: MeshBuffers;
+      /** The parts are shown put together, not laid out for printing. */
+      assembled: boolean;
+      /** Parts and features finished so far that the part did not have before. */
+      added: string[];
+    }
   | { type: "agent_message"; attempt: number; message: string }
   | { type: "tool_refused"; attempt: number; tool: string }
   | {
@@ -155,6 +207,7 @@ export type JobRequest = {
   colors: Record<string, string>;
   pictures: Picture[];
   models: string[];
+  marks: Mark[];
   open: string | null;
   fix: boolean;
   first_attempt: number;
@@ -173,6 +226,7 @@ export type Turn = {
   pictures: Picture[];
   /** Names of the model files attached to the message. */
   models: string[];
+  marks: Mark[];
   /** The model file this turn put on the plate. */
   opened: string | null;
 };

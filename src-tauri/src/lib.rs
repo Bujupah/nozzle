@@ -8,6 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use nozzle_harness::acp::Models;
 use nozzle_harness::agents::{self, AgentInfo};
+use nozzle_harness::connections::{self, ConnectionDraft, ConnectionInfo, Preset};
 use nozzle_harness::artifacts::write_mesh;
 use nozzle_harness::events::{HarnessEvent, JobRequest};
 use nozzle_harness::mesh::{MeshBuffers, TriMesh};
@@ -18,6 +19,8 @@ use serde::Deserialize;
 use tauri::ipc::{Channel, InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+
+mod menu;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -97,6 +100,41 @@ async fn set_up_agent(app: AppHandle, id: String) -> Result<(), String> {
     off_main(move || agents::install_adapter(&id, &dir)).await
 }
 
+#[tauri::command]
+fn list_presets() -> Vec<Preset> {
+    connections::PRESETS.to_vec()
+}
+
+#[tauri::command]
+async fn list_connections(app: AppHandle) -> Result<Vec<ConnectionInfo>, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || Ok(connections::list(&dir))).await
+}
+
+#[tauri::command]
+async fn save_connection(app: AppHandle, draft: ConnectionDraft) -> Result<ConnectionInfo, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || connections::put(&dir, draft)).await
+}
+
+#[tauri::command]
+async fn forget_connection(app: AppHandle, id: String) -> Result<(), String> {
+    let dir = data_dir(&app)?;
+    off_main(move || connections::remove(&dir, &id)).await
+}
+
+#[tauri::command]
+async fn model_checks(app: AppHandle) -> Result<u32, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || Ok(connections::load(&dir).checks)).await
+}
+
+#[tauri::command]
+async fn set_model_checks(app: AppHandle, checks: u32) -> Result<u32, String> {
+    let dir = data_dir(&app)?;
+    off_main(move || connections::set_checks(&dir, checks).map(|s| s.checks)).await
+}
+
 /// Keeps a copy of a model file so that parts can import it, and returns its name.
 #[tauri::command]
 async fn keep_model(app: AppHandle, request: Request<'_>) -> Result<String, String> {
@@ -133,6 +171,26 @@ async fn off_main<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(work).await.map_err(|e| e.to_string())?
+}
+
+/// Asks where to save the OpenSCAD source of the part.
+#[tauri::command]
+async fn export_source(app: AppHandle, source: String, name: String) -> Result<Option<String>, String> {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .add_filter("OpenSCAD", &["scad"])
+            .set_file_name(format!("{name}.scad"))
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let path = with_extension(picked.into_path().map_err(|e| e.to_string())?, "scad");
+    std::fs::write(&path, source).map_err(|e| format!("Could not save {}: {e}", path.display()))?;
+    Ok(Some(path.to_string_lossy().into_owned()))
 }
 
 /// Asks where to save the part. Returns the path, or `None` when the user cancels.
@@ -211,10 +269,22 @@ pub fn run() {
             list_agents,
             agent_models,
             set_up_agent,
+            list_presets,
+            list_connections,
+            save_connection,
+            forget_connection,
+            model_checks,
+            set_model_checks,
             export_mesh,
+            export_source,
             keep_model,
-            reveal_path
+            reveal_path,
+            menu::set_menu_state
         ])
+        .setup(|app| {
+            menu::install(app.handle())?;
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running Nozzle");
 }

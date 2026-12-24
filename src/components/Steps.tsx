@@ -225,6 +225,7 @@ function toSteps(events: StepEvent[]): Step[] {
       case "artifact_ready":
       case "needs_input":
       case "job_finished":
+      case "part_grew":
         return [];
       default: {
         const unhandled: never = event;
