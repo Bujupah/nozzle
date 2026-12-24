@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Assembly, AssemblyPart, Version } from "@/lib/types";
+import type { Assembly, AssemblyPart, Bounds, MeshBuffers, Version } from "@/lib/types";
 
 /** How far parts move apart, as a share of the distance between them. */
 const SPREAD = 1.1;
@@ -62,6 +62,35 @@ export function arrange(versions: Version[]): Array<{ version: Version; x: numbe
     edge += widths[i] + GAP;
     return { version, x };
   });
+}
+
+/** The box around a mesh, in the coordinates it was built in. */
+export function meshBounds(mesh: MeshBuffers): Bounds {
+  const min = { x: Infinity, y: Infinity, z: Infinity };
+  const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+  for (let i = 0; i < mesh.positions.length; i += 3) {
+    min.x = Math.min(min.x, mesh.positions[i]);
+    min.y = Math.min(min.y, mesh.positions[i + 1]);
+    min.z = Math.min(min.z, mesh.positions[i + 2]);
+    max.x = Math.max(max.x, mesh.positions[i]);
+    max.y = Math.max(max.y, mesh.positions[i + 1]);
+    max.z = Math.max(max.z, mesh.positions[i + 2]);
+  }
+  return {
+    min,
+    max,
+    size: { x: max.x - min.x, y: max.y - min.y, z: max.z - min.z },
+  };
+}
+
+/** Space a part that is still being written takes up, centred on the plate. */
+export function draftBox(mesh: MeshBuffers, assembled: boolean): THREE.Box3 {
+  const { size, min } = meshBounds(mesh);
+  const z = assembled ? min.z : 0;
+  return new THREE.Box3(
+    new THREE.Vector3(-size.x / 2, -size.y / 2, z),
+    new THREE.Vector3(size.x / 2, size.y / 2, z + size.z),
+  );
 }
 
 /** Space the versions take up on the plate. */

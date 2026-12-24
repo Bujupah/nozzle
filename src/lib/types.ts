@@ -114,6 +114,15 @@ export type HarnessEvent =
   | { type: "attempt_started"; attempt: number; reason: string }
   | { type: "agent_activity"; attempt: number; agent: string; activity: Activity }
   | { type: "agent_text"; attempt: number; thought: boolean; text: string }
+  | {
+      type: "part_grew";
+      attempt: number;
+      mesh: MeshBuffers;
+      /** The parts are shown put together, not laid out for printing. */
+      assembled: boolean;
+      /** Parts and features finished so far that the part did not have before. */
+      added: string[];
+    }
   | { type: "agent_message"; attempt: number; message: string }
   | { type: "tool_refused"; attempt: number; tool: string }
   | {

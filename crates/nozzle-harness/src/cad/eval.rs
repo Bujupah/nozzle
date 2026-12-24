@@ -83,6 +83,8 @@ struct Place {
 
 struct Machine<'l> {
     bench: Bench<'l>,
+    /// Leave out what fails instead of giving up, for a source still being written.
+    tolerant: bool,
     steps: Cell<u64>,
     calls: Cell<usize>,
 }
@@ -121,6 +123,23 @@ pub fn run_parts(
     Ok((parts, machine.bench.palette.into_inner()))
 }
 
+/// Builds whatever an unfinished source places so far.
+pub fn run_unfinished(
+    stmts: &[Stmt],
+    scene: &Scene,
+    token: CancelToken,
+) -> Result<(Vec<Piece>, Palette), CadError> {
+    let machine = Machine::new(scene, token);
+    let mut parts = Vec::new();
+    let place = Place {
+        pose: IDENTITY,
+        color: None,
+        unwrap: false,
+    };
+    machine.pieces(stmts, &start(scene), place, &mut parts)?;
+    Ok((parts, machine.bench.palette.into_inner()))
+}
+
 fn start<'a>(scene: &Scene) -> Ctx<'a> {
     Ctx {
         scope: Rc::new(Scope {
@@ -149,8 +168,17 @@ impl<'l> Machine<'l> {
                 library: scene.library,
                 palette: RefCell::default(),
             },
+            tolerant: scene.unfinished,
             steps: Cell::new(0),
             calls: Cell::new(0),
+        }
+    }
+
+    fn forgive(&self, result: Result<(), CadError>) -> Result<(), CadError> {
+        match result {
+            Err(CadError::Stopped) => Err(CadError::Stopped),
+            Err(_) if self.tolerant => Ok(()),
+            result => result,
         }
     }
 
@@ -167,10 +195,10 @@ impl<'l> Machine<'l> {
     }
 
     fn call_depth<T>(&self, run: impl FnOnce() -> Result<T, CadError>) -> Result<T, CadError> {
-        self.calls.set(self.calls.get() + 1);
-        if self.calls.get() > MAX_CALLS {
+        if self.calls.get() >= MAX_CALLS {
             return Err(CadError::eval("this calls itself too many times"));
         }
+        self.calls.set(self.calls.get() + 1);
         let out = run();
         self.calls.set(self.calls.get() - 1);
         out
@@ -228,8 +256,8 @@ impl<'l> Machine<'l> {
             ..outer.clone()
         };
         for (name, value, line) in assigns {
-            let value = self.expr(value, &ctx).map_err(|e| e.at(line))?;
-            self.bind(name, value, &mut ctx);
+            let bound = self.expr(value, &ctx).map(|value| self.bind(name, value, &mut ctx));
+            self.forgive(bound.map_err(|e| e.at(line)))?;
         }
         Ok(ctx)
     }
@@ -243,6 +271,15 @@ impl<'l> Machine<'l> {
     }
 
     fn statement<'a>(
+        &self,
+        stmt: &'a Stmt,
+        ctx: &Ctx<'a>,
+        out: &mut Vec<Geo>,
+    ) -> Result<(), CadError> {
+        self.forgive(self.run_statement(stmt, ctx, out))
+    }
+
+    fn run_statement<'a>(
         &self,
         stmt: &'a Stmt,
         ctx: &Ctx<'a>,
@@ -385,6 +422,16 @@ impl<'l> Machine<'l> {
 
     /// Follows loops, choices and movements down to the parts they place.
     fn piece<'a>(
+        &self,
+        stmt: &'a Stmt,
+        ctx: &Ctx<'a>,
+        place: Place,
+        out: &mut Vec<Piece>,
+    ) -> Result<(), CadError> {
+        self.forgive(self.find_piece(stmt, ctx, place, out))
+    }
+
+    fn find_piece<'a>(
         &self,
         stmt: &'a Stmt,
         ctx: &Ctx<'a>,

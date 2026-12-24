@@ -2,11 +2,11 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Clock } from "@/lib/clock";
-import type { Axis, Bed, Version, View } from "@/lib/types";
+import type { Axis, Bed, MeshBuffers, Version, View } from "@/lib/types";
 import { CameraRig, type Insets } from "@/scene/CameraRig";
-import { arrange, assemblyBox, layoutOf, printBox } from "@/scene/layout";
+import { arrange, assemblyBox, draftBox, layoutOf, printBox } from "@/scene/layout";
 import { Measure } from "@/scene/Measure";
-import { AssembledParts, PrintPart } from "@/scene/Parts";
+import { AssembledParts, DraftPart, PrintPart } from "@/scene/Parts";
 import { BuildVolume, Plate } from "@/scene/Plate";
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
@@ -14,8 +14,12 @@ THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 type Props = {
   bed: Bed;
   versions: Version[];
+  /** The part as far as it has been written, shown instead of the versions. */
+  draft: { mesh: MeshBuffers; assembled: boolean } | null;
   /** Show the parts of the first version put together. */
   assembled: boolean;
+  /** Ease the camera to a new framing instead of jumping. */
+  glide: boolean;
   hidden: ReadonlySet<number>;
   motion: Clock;
   apart: Clock;
@@ -32,16 +36,18 @@ type Props = {
 };
 
 export function BuildPlate(props: Props) {
-  const { bed, versions, assembled, hidden, motion, apart, section, measuring, overhang } = props;
+  const { bed, versions, draft, assembled, hidden, motion, apart, section, measuring, overhang } =
+    props;
   const placed = useMemo(() => arrange(versions), [versions]);
-  const assembly = (assembled && versions[0]?.assembly) || null;
+  const assembly = (!draft && assembled && versions[0]?.assembly) || null;
   const layout = useMemo(() => (assembly ? layoutOf(assembly) : null), [assembly]);
 
   const frame = useCallback(() => {
+    if (draft) return draftBox(draft.mesh, draft.assembled);
     return assembly && layout
       ? assemblyBox(assembly, layout, apart.get())
       : printBox(versions);
-  }, [apart, assembly, layout, versions]);
+  }, [apart, assembly, draft, layout, versions]);
 
   const tooBig =
     !assembly &&
@@ -69,7 +75,14 @@ export function BuildPlate(props: Props) {
         active={measuring}
         planes={planes}
       >
-        {assembly && layout ? (
+        {draft ? (
+          <DraftPart
+            mesh={draft.mesh}
+            assembled={draft.assembled}
+            overhang={overhang}
+            planes={planes}
+          />
+        ) : assembly && layout ? (
           <AssembledParts
             assembly={assembly}
             layout={layout}
@@ -97,6 +110,7 @@ export function BuildPlate(props: Props) {
         bed={bed}
         view={props.view}
         viewKey={props.viewKey}
+        glide={props.glide}
         insets={props.insets}
         onFreeOrbit={props.onFreeOrbit}
         onTurn={props.onTurn}

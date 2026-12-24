@@ -104,6 +104,15 @@ pub enum HarnessEvent {
         thought: bool,
         text: String,
     },
+    /// The part as far as it is written. It replaces the one before it.
+    PartGrew {
+        attempt: u32,
+        mesh: MeshBuffers,
+        /// The parts are shown put together, not laid out for printing.
+        assembled: bool,
+        /// Parts and features finished so far that the part did not have before.
+        added: Vec<String>,
+    },
     /// What the agent said, without its code.
     AgentMessage {
         attempt: u32,
@@ -176,6 +185,7 @@ impl HarnessEvent {
             Self::AttemptStarted { .. } => "attempt_started",
             Self::AgentActivity { .. } => "agent_activity",
             Self::AgentText { .. } => "agent_text",
+            Self::PartGrew { .. } => "part_grew",
             Self::AgentMessage { .. } => "agent_message",
             Self::ToolRefused { .. } => "tool_refused",
             Self::SpecParsed { .. } => "spec_parsed",

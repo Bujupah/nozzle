@@ -55,7 +55,15 @@ export async function listSessions(): Promise<Session[]> {
 }
 
 export async function saveSession(session: Session): Promise<void> {
-  await withStore("readwrite", (store) => store.put(session));
+  // A part that is still being written is only for the moment it is shown.
+  const kept: Session = {
+    ...session,
+    turns: session.turns.map((turn) => ({
+      ...turn,
+      events: turn.events.filter((event) => event.type !== "part_grew"),
+    })),
+  };
+  await withStore("readwrite", (store) => store.put(kept));
 }
 
 export async function deleteSession(id: string): Promise<void> {

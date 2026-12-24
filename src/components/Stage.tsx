@@ -29,7 +29,7 @@ type Props = {
 /** The whole window: the plate, with everything else floating over it. */
 export function Stage(props: Props) {
   const { stage, bed, versions, selected, onSelect, left, right, header, bedMenu, children } = props;
-  const { shown, assembly, assembled, hidden, axis, cut, measuring, camera } = stage;
+  const { shown, draft, assembly, assembled, hidden, axis, cut, measuring, camera } = stage;
   const hiddenParts = useMemo(
     () => new Set(assembly?.parts.flatMap((part, i) => (hidden.has(part.name) ? [i] : []))),
     [assembly, hidden],
@@ -47,7 +47,9 @@ export function Stage(props: Props) {
           <BuildPlate
             bed={bed}
             versions={shown}
+            draft={draft}
             assembled={assembled}
+            glide={stage.glide}
             hidden={hiddenParts}
             motion={stage.motion}
             apart={stage.apart}
@@ -75,7 +77,7 @@ export function Stage(props: Props) {
           />
           <div className="pointer-events-none! absolute inset-x-0 top-0 flex items-start justify-between gap-3 *:pointer-events-auto">
             {header}
-            {shown.length > 0 ? <ToolBar stage={stage} /> : null}
+            {shown.length > 0 || draft ? <ToolBar stage={stage} /> : null}
             <div className="ml-auto flex items-start gap-1">
               {bedMenu}
               <ViewCube turning={stage.turning} onView={stage.setView} onFit={stage.fit} />

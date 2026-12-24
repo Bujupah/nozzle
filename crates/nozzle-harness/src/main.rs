@@ -7,6 +7,7 @@ use std::thread;
 
 use nozzle_harness::agents::{self, AgentChoice};
 use nozzle_harness::events::{HarnessEvent, JobRequest};
+use nozzle_harness::mesh::MeshBuffers;
 use nozzle_harness::models::Library;
 use nozzle_harness::pipeline::run_job;
 use nozzle_harness::spec::Bed;
@@ -123,12 +124,14 @@ fn keep(path: &Path, data_dir: &Path) -> Result<String, String> {
 
 fn build(req: JobRequest, stop: &Stop, include_mesh: bool) -> ExitCode {
     let result = run_job(req, stop, |mut event| {
-        if let (HarnessEvent::VersionReady { version }, false) = (&mut event, include_mesh) {
-            version.mesh.positions.clear();
-            version.mesh.indices.clear();
-            version.mesh.colors.clear();
-            version.assembly = None;
-            version.thumbnail.clear();
+        match &mut event {
+            HarnessEvent::VersionReady { version } if !include_mesh => {
+                version.mesh = MeshBuffers::default();
+                version.assembly = None;
+                version.thumbnail.clear();
+            }
+            HarnessEvent::PartGrew { mesh, .. } if !include_mesh => *mesh = MeshBuffers::default(),
+            _ => {}
         }
         print_line(&event);
     });

@@ -47,6 +47,9 @@ function append(events: StepEvent[], event: StepEvent): StepEvent[] {
   ) {
     return [...events.slice(0, -1), { ...last, text: last.text + event.text }];
   }
+  if (event.type === "part_grew") {
+    return [...events.filter((e) => e.type !== "part_grew" || e.attempt !== event.attempt), event];
+  }
   return [...events, event];
 }
 
@@ -139,6 +142,12 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
   const busy = session.turns.some((t) => t.status === "running");
   const current: Version | null =
     session.versions.find((v) => v.attempt === session.selected) ?? null;
+  const growing = session.turns.find((t) => t.status === "running");
+  const grown = growing?.events.findLast((e) => e.type === "part_grew");
+  const draft =
+    grown?.type === "part_grew" && !session.versions.some((v) => v.attempt === grown.attempt)
+      ? grown
+      : null;
 
   const refresh = useCallback(async () => {
     try {
@@ -251,6 +260,7 @@ export function useSession(bed: Bed, agent: AgentChoice | null) {
   return {
     session,
     current,
+    draft,
     busy,
     history,
     storageError,

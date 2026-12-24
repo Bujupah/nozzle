@@ -3,8 +3,8 @@ import { useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type * as THREE from "three";
 import type { Clock } from "@/lib/clock";
-import type { Assembly, AssemblyPart, Version } from "@/lib/types";
-import { type Layout, pose } from "@/scene/layout";
+import type { Assembly, AssemblyPart, MeshBuffers, Version } from "@/lib/types";
+import { type Layout, meshBounds, pose } from "@/scene/layout";
 import { edgesOf, partGeometry, partMaterial } from "@/scene/partGeometry";
 
 /** Frees what a geometry or material holds on the graphics card when it is replaced. */
@@ -51,6 +51,34 @@ export function PrintPart({ version, x, overhang, planes, labelled }: PrintProps
           </span>
         </Html>
       ) : null}
+    </group>
+  );
+}
+
+type DraftProps = {
+  mesh: MeshBuffers;
+  assembled: boolean;
+  overhang: boolean;
+  planes: THREE.Plane[] | null;
+};
+
+/** A part as far as it has been written, shown in place of the finished version. */
+export function DraftPart({ mesh, assembled, overhang, planes }: DraftProps) {
+  const { min, max } = meshBounds(mesh);
+  const shift = useMemo((): [number, number, number] => {
+    const z = assembled ? 0 : -min.z;
+    return [-(min.x + max.x) / 2, -(min.y + max.y) / 2, z];
+  }, [assembled, min, max]);
+  const solid = useDisposed(useMemo(() => partGeometry(mesh, shift), [mesh, shift]));
+  const edges = useDisposed(useMemo(() => edgesOf(mesh, shift), [mesh, shift]));
+  const material = useDisposed(
+    useMemo(() => partMaterial({ overhang, layers: true, planes }), [overhang, planes]),
+  );
+
+  return (
+    <group>
+      <mesh geometry={solid} material={material} castShadow receiveShadow />
+      {planes ? null : <Edges geometry={edges} />}
     </group>
   );
 }

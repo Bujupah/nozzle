@@ -1,5 +1,6 @@
 mod assembly;
 mod eval;
+mod partial;
 mod shapes;
 mod syntax;
 mod text;
@@ -15,6 +16,7 @@ use crate::mesh::TriMesh;
 use crate::models::Library;
 use crate::stop::Stop;
 pub use assembly::{assemble, Assembly, Clash, Part};
+pub use partial::{compile_partial, Partial};
 use shapes::Geo;
 pub use syntax::{parse, Expr, Stmt};
 
@@ -68,6 +70,8 @@ pub struct Scene<'a> {
     assembled: bool,
     /// Value of `$t`, the progress of a motion from 0 to 1.
     time: f64,
+    /// The source is still being written, so what fails is left out.
+    unfinished: bool,
 }
 
 impl<'a> Scene<'a> {
@@ -76,6 +80,7 @@ impl<'a> Scene<'a> {
             library,
             assembled: false,
             time: 0.0,
+            unfinished: false,
         }
     }
 
@@ -84,6 +89,7 @@ impl<'a> Scene<'a> {
             library,
             assembled: true,
             time,
+            unfinished: false,
         }
     }
 }
@@ -97,7 +103,7 @@ pub fn compile(source: &str) -> Result<TriMesh, CadError> {
 /// when `stop` is set or the time limit passes.
 pub fn compile_with(source: &str, scene: &Scene, stop: &Stop) -> Result<TriMesh, CadError> {
     let stmts = parse(source)?;
-    guard(stop, |token| build(&stmts, scene, token))
+    guard(stop, TIME_LIMIT, |token| build(&stmts, scene, token))
 }
 
 /// Whether a source describes how its parts go together or move.
@@ -113,6 +119,7 @@ pub fn has_assembly(source: &str) -> bool {
 /// Runs geometry work on a thread of its own that can be stopped.
 fn guard<T: Send>(
     stop: &Stop,
+    limit: Duration,
     work: impl FnOnce(CancelToken) -> Result<T, CadError> + Send,
 ) -> Result<T, CadError> {
     let token = CancelToken::new();
@@ -134,7 +141,7 @@ fn guard<T: Send>(
                     return Err(CadError::eval("the geometry engine failed on this shape"))
                 }
                 Err(RecvTimeoutError::Timeout) => {
-                    late = started.elapsed() > TIME_LIMIT;
+                    late = started.elapsed() > limit;
                     if late || stop.is_set() {
                         token.cancel();
                     }
@@ -145,7 +152,7 @@ fn guard<T: Send>(
     match result {
         Err(CadError::Stopped) if late => Err(CadError::eval(format!(
             "this took longer than {} seconds to build; use fewer pieces or a lower $fn",
-            TIME_LIMIT.as_secs()
+            limit.as_secs()
         ))),
         result => result,
     }

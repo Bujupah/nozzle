@@ -29,9 +29,9 @@ export default function App() {
   const agents = useAgents();
   const attachments = useAttachments();
   const part = useSession(bed, agents.choice);
-  const { session, current, busy, run, select, startNew } = part;
+  const { session, current, draft, busy, run, select, startNew } = part;
   const { versions } = session;
-  const stage = useStage(session.id, versions, current);
+  const stage = useStage(session.id, versions, current, draft);
   const [exported, setExported] = useState<ExportState>({ status: "idle" });
   const composer = useRef<HTMLTextAreaElement>(null);
   const opener = useRef<HTMLInputElement>(null);
@@ -187,7 +187,7 @@ export default function App() {
         selected={selected}
         onSelect={select}
         header={started ? null : header}
-        bedMenu={current ? null : <BedMenu bed={bed} onChange={setBed} />}
+        bedMenu={current || draft ? null : <BedMenu bed={bed} onChange={setBed} />}
         left={
           started ? (
             <section

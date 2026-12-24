@@ -9,6 +9,7 @@ pub mod color;
 pub mod critique;
 pub mod customize;
 pub mod events;
+mod live;
 pub mod mesh;
 pub mod models;
 pub mod parse;
