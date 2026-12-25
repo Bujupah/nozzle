@@ -1,4 +1,4 @@
-# Nozzle
+# <img src="public/icon.svg" alt="N" width="48" height="48" align="absmiddle"> ozzle
 
 Nozzle is a desktop app for 3D printing. You describe a part in ordinary words, and Nozzle builds a mesh you can check, adjust, and send to a slicer.
 
@@ -6,7 +6,11 @@ Nozzle is a desktop app for 3D printing. You describe a part in ordinary words, 
 
 You type something like “a 60 mm box with a lid” or “a bracket for a 20 mm tube.” Nozzle makes the part, puts it on the print plate, and tells you whether it should print: size, wall thickness, overhangs, and whether it fits the bed. You can change a size, ask for a change in words, or point at the spot you want changed.
 
-![A pink phone case on the print plate after it was made](docs/phone-case.png)
+<p>
+  <img src="docs/phone-case.png" alt="A pink phone case on the print plate after it was made" width="32%">
+  <img src="docs/mechanical.png" alt="Two gears that turn together on the print plate" width="32%">
+  <img src="docs/assembly-drawing.png" alt="A fork made from an assembly drawing, standing on the print plate" width="32%">
+</p>
 
 ## What you can do
 
