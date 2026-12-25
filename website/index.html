@@ -3,94 +3,117 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nozzle — describe a part, print the mesh</title>
+    <title>Nozzle — what do you want to print?</title>
     <meta name="description" content="Nozzle is a desktop app for 3D printing. Describe a part in ordinary words, check it on the print plate, and export a 3MF or STL.">
+    <meta name="theme-color" content="#cfe9e2">
     <link rel="icon" href="icon.svg">
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <header class="bar">
-      <a class="brand" href="#top">
-        <img src="icon.svg" alt="">
-        Nozzle
-      </a>
-      <nav>
-        <a href="#make">Make a part</a>
-        <a href="#made">Examples</a>
-        <a href="#features">Features</a>
+    <a class="skip" href="#top">Skip to content</a>
+
+    <div class="chrome">
+      <header class="bar">
+        <a class="brand" href="#top">
+          <img src="icon.svg" alt="">
+          <span>Nozzle</span>
+        </a>
+        <nav aria-label="On this page">
+          <a href="#session">A real part</a>
+          <a href="#made">Examples</a>
+          <a href="#features">Features</a>
+        </nav>
         <a class="button" href="https://github.com/Bujupah/nozzle/releases">Download</a>
-      </nav>
-    </header>
+      </header>
+    </div>
 
     <main id="top">
       <section class="hero">
-        <h1>Describe a part. Print the mesh.</h1>
-        <p>Nozzle is a desktop app for 3D printing. You say what you want, in ordinary words, and it builds a mesh you can check, change, and send to a slicer.</p>
+        <h1>What do you want to print?</h1>
+        <p>Nozzle is a desktop app. Describe a part in ordinary words, check it on the plate, and export a mesh for the slicer.</p>
         <div class="actions">
-          <a class="button" href="https://github.com/Bujupah/nozzle/releases">Download Nozzle</a>
-          <a class="button quiet" href="https://github.com/Bujupah/nozzle">View the source</a>
+          <a class="button large" href="https://github.com/Bujupah/nozzle/releases">Download Nozzle</a>
+          <a class="button large quiet" href="https://github.com/Bujupah/nozzle">View the source</a>
         </div>
-        <figure class="shot">
-          <img src="media/open.jpg" alt="Nozzle when it opens, with an empty print plate and a prompt that says what do you want to print">
+        <figure class="shot window">
+          <img src="media/open.jpg" alt="Nozzle when it opens, with an empty print plate and the prompt asking what you want to print">
         </figure>
       </section>
 
-      <section class="section" id="make">
-        <div class="split">
-          <div>
-            <h2>Ask for the part.</h2>
-            <p class="lead">Start from an example, or type the size you need. The part appears on the plate, with the sizes and the print checks beside it.</p>
-          </div>
-          <figure class="shot">
-            <img src="media/make.gif" alt="A phone stand appearing on the print plate after the example is chosen">
-          </figure>
+      <section class="stage" id="session">
+        <div class="copy">
+          <h2>Ask for a real part, then change it.</h2>
+          <p>One conversation, recorded in the app. A detailed headphone stand goes in, the part lands on the plate, then a second message lengthens the hook and cuts a cable slot.</p>
         </div>
+        <figure class="shot">
+          <video src="media/session.mp4" poster="media/session.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a headphone stand being made, then changed"></video>
+        </figure>
+        <ol class="beats">
+          <li>
+            <strong>The ask</strong>
+            <span>Base 96 × 72 × 6 mm, a 118 mm upright, a hook with a lip, two holes, a cable slot, fillets, and two colours.</span>
+          </li>
+          <li>
+            <strong>The plate</strong>
+            <span>The stand appears with its sizes and the print checks beside it. Cursor then lengthens a hook that came out short.</span>
+          </li>
+          <li>
+            <strong>The change</strong>
+            <span>Make the hook 16 mm longer, and cut a second cable slot through the base.</span>
+          </li>
+        </ol>
       </section>
 
-      <section class="section">
-        <div class="split">
-          <div>
-            <h2>Change a size. The part follows.</h2>
-            <p class="lead">The numbers on the right belong to the part. Change the width, and Nozzle rebuilds it without starting the conversation over.</p>
-          </div>
-          <figure class="shot">
-            <img src="media/resize.gif" alt="A phone stand growing wider after its width is changed from 80 mm to 100 mm">
-          </figure>
+      <section class="stage" id="make">
+        <div class="copy">
+          <h2>Start from an example.</h2>
+          <p>Choose the phone stand, or type the size you need. The part lands on the plate with the checks beside it.</p>
         </div>
+        <figure class="shot">
+          <video src="media/make.mp4" poster="media/make.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a phone stand being made from an example"></video>
+        </figure>
       </section>
 
-      <section class="section">
-        <div class="split">
-          <div>
-            <h2>Point at the place to change.</h2>
-            <p class="lead">Mark a surface, a part, or an area, then say what should be different there. The next message carries that place with it.</p>
-          </div>
-          <figure class="shot">
-            <img src="media/point.gif" alt="The front face of a phone stand highlighted after it is pointed at">
-          </figure>
+      <section class="stage">
+        <div class="copy">
+          <h2>Change a size. The part follows.</h2>
+          <p>The numbers on the right belong to the part. Change the width from 80 mm to 100 mm, and Nozzle rebuilds it.</p>
         </div>
+        <figure class="shot">
+          <video src="media/resize.mp4" poster="media/resize.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a phone stand being rebuilt after a size change"></video>
+        </figure>
       </section>
 
-      <section class="section" id="made">
+      <section class="stage">
+        <div class="copy">
+          <h2>Point at the place to change.</h2>
+          <p>Mark a surface, then say what should be different there. The mark stays on the part while you write.</p>
+        </div>
+        <figure class="shot">
+          <video src="media/point.mp4" poster="media/point.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a mark on the part, then a change at that place"></video>
+        </figure>
+      </section>
+
+      <section class="block" id="made">
         <h2>Parts people actually print.</h2>
-        <p class="lead">A phone case with artwork, gears that turn together, a fork taken from an assembly drawing. Each one stays editable after it is made.</p>
+        <p class="lead">A phone case, gears that turn together, a part taken from an assembly drawing. Each one stays editable after it is made.</p>
         <div class="gallery">
           <figure>
             <img src="media/phone-case.jpg" alt="A pink two-part phone case on the print plate">
-            <figcaption>A phone case, split so the back and the front can be printed apart.</figcaption>
+            <figcaption>A phone case, split so the back and the front can print apart.</figcaption>
           </figure>
           <figure>
             <img src="media/mechanical.jpg" alt="A pink gear and a yellow gear on a base">
             <figcaption>Two gears on a base, ready to turn together.</figcaption>
           </figure>
           <figure>
-            <img src="media/assembly-drawing.jpg" alt="A fork end standing on the print plate, made from a drawing">
-            <figcaption>A fork made from an assembly drawing dropped into the prompt.</figcaption>
+            <img src="media/assembly-drawing.jpg" alt="A slotted part made from a drawing, standing on the print plate">
+            <figcaption>A slotted part made from a drawing dropped into the prompt.</figcaption>
           </figure>
         </div>
       </section>
 
-      <section class="section" id="features">
+      <section class="block" id="features">
         <h2>What you can do with it.</h2>
         <p class="lead">The plate is the workbench. The conversation is how you change the part.</p>
         <ul class="features">
@@ -103,13 +126,13 @@
         </ul>
       </section>
 
-      <section class="section" id="writers">
+      <section class="block" id="writers">
         <h2>Choose who writes the part.</h2>
-        <p class="lead">The prompt stays the same. You pick the writer next to it.</p>
+        <p class="lead">The prompt stays the same. You pick the writer next to Make it.</p>
         <div class="writers">
           <article>
             <h3>An agent on your computer</h3>
-            <p>Claude Code, Codex, Cursor, or Kimi, using the login you already have. Settings can also add another ACP client by the command that starts it.</p>
+            <p>Claude Code, Codex, Cursor, or Kimi, using the login you already have. Settings can add another ACP client by the command that starts it.</p>
           </article>
           <article>
             <h3>A model with an API key</h3>
@@ -122,16 +145,43 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="close">
         <h2>Get the app.</h2>
-        <p class="lead">Builds are on the releases page. They are not signed with a developer certificate yet, so macOS and Windows will warn you the first time you open one.</p>
+        <p>Builds are on the releases page. They are not signed yet, so macOS and Windows will warn you the first time you open one.</p>
         <div class="actions">
-          <a class="button" href="https://github.com/Bujupah/nozzle/releases">Download for Mac or Windows</a>
-          <a class="button quiet" href="https://github.com/Bujupah/nozzle#build-from-source">Build from source</a>
+          <a class="button large" href="https://github.com/Bujupah/nozzle/releases">Download for Mac or Windows</a>
+          <a class="button large quiet" href="https://github.com/Bujupah/nozzle#build-from-source">Build from source</a>
         </div>
       </section>
 
       <p class="foot">Nozzle is open source. <a href="https://github.com/Bujupah/nozzle">github.com/Bujupah/nozzle</a></p>
     </main>
+    <script>
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const videos = [...document.querySelectorAll("video")];
+
+      videos.forEach((video) => {
+        video.addEventListener("click", () => {
+          if (video.paused) video.play().catch(() => {});
+          else video.pause();
+        });
+      });
+
+      if (reduce.matches) {
+        videos.forEach((video) => {
+          video.removeAttribute("autoplay");
+          video.pause();
+        });
+      } else {
+        const watch = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            const video = entry.target;
+            if (entry.isIntersecting) video.play().catch(() => {});
+            else video.pause();
+          }
+        }, { threshold: 0.2 });
+        videos.forEach((video) => watch.observe(video));
+      }
+    </script>
   </body>
 </html>
