@@ -142,3 +142,5 @@ cargo test
 ```
 
 The logo is `src-tauri/icons/nozzle.svg`.
+
+<a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
