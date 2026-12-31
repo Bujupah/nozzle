@@ -469,8 +469,7 @@ mod tests {
         thread::spawn(move || {
             for _ in 0..4 {
                 let Ok((mut stream, _)) = listener.accept() else { return };
-                let mut buf = [0; 4096];
-                let _ = stream.read(&mut buf);
+                read_request(&mut stream);
                 let body = reply;
                 let response = format!(
                     "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -480,6 +479,27 @@ mod tests {
             }
         });
         format!("http://{addr}")
+    }
+
+    /// Reads all of it. Windows drops a connection that is closed with some left unread.
+    fn read_request(stream: &mut std::net::TcpStream) {
+        let mut request = Vec::new();
+        let mut buf = [0; 4096];
+        loop {
+            match stream.read(&mut buf) {
+                Ok(0) | Err(_) => return,
+                Ok(n) => request.extend_from_slice(&buf[..n]),
+            }
+            let text = String::from_utf8_lossy(&request).to_ascii_lowercase();
+            let Some((head, _)) = text.split_once("\r\n\r\n") else { continue };
+            let length = head
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length:")?.trim().parse().ok())
+                .unwrap_or(0);
+            if request.len() >= head.len() + 4 + length {
+                return;
+            }
+        }
     }
 
     fn connection(base: String, protocol: Protocol) -> Connection {

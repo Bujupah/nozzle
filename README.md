@@ -36,7 +36,7 @@ An agent or a model writes OpenSCAD. Nozzle builds that source itself, measures 
 
 ## Install
 
-Download the latest build from the [releases page](https://github.com/Bujupah/nozzle/releases) when one is published, or build it yourself below.
+Download the latest build from the [releases page](https://github.com/Bujupah/nozzle/releases), or build it yourself below. There is a disk image for Macs with Apple silicon and an installer for 64-bit Windows.
 
 The builds are not signed with a developer certificate yet. macOS and Windows will warn you the first time you open a downloaded copy.
 
@@ -150,6 +150,6 @@ cargo build -p nozzle-harness
 node site/build.ts
 ```
 
-The download buttons in `website/index.html` name one release, so change them when a new one is out.
+To make a release, raise the version in `Cargo.toml`, `package.json`, and `src-tauri/tauri.conf.json`, and change the download buttons in `website/index.html` to match. A pull request that changes the version tries both builds. Pushing a tag such as `v0.2.0` builds them again and puts them in a draft release, to check and publish by hand. Publish it before the website change reaches `master`, or the buttons lead nowhere.
 
 <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
