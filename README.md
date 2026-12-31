@@ -143,4 +143,13 @@ cargo test
 
 The logo is `src-tauri/icons/nozzle.svg`.
 
+The website is in `website`, and is published from `master`. Its live plate is `site/plate.ts`, and shows parts that Nozzle builds from the sources in `site/parts`. After changing either, make them again:
+
+```bash
+cargo build -p nozzle-harness
+node site/build.ts
+```
+
+The download buttons in `website/index.html` name one release, so change them when a new one is out.
+
 <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
