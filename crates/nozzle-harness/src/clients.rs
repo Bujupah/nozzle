@@ -113,7 +113,12 @@ fn explain(command: &str, error: AcpError) -> String {
 }
 
 /// Splits a command the way a person types it, without running a shell.
+/// On Windows a backslash separates folders, so it escapes nothing there.
 pub fn split_command(command: &str) -> Result<Vec<String>, String> {
+    split_words(command, !cfg!(windows))
+}
+
+fn split_words(command: &str, backslash_escapes: bool) -> Result<Vec<String>, String> {
     let command = command.trim();
     if command.is_empty() {
         return Err("Give the command that starts the ACP client, for example “gemini --acp”.".into());
@@ -135,7 +140,7 @@ pub fn split_command(command: &str) -> Result<Vec<String>, String> {
                     words.push(std::mem::take(&mut current));
                 }
             }
-            None if ch == '\\' => {
+            None if ch == '\\' && backslash_escapes => {
                 let Some(next) = chars.next() else {
                     return Err("The command ends with a backslash.".into());
                 };
@@ -199,6 +204,19 @@ mod tests {
         );
         assert!(split_command("").is_err());
         assert!(split_command("gemini \"--acp").is_err());
+    }
+
+    #[test]
+    fn a_windows_path_keeps_its_backslashes() {
+        assert_eq!(
+            split_words(r"C:\Tools\agent.exe --acp", false).unwrap(),
+            [r"C:\Tools\agent.exe", "--acp"]
+        );
+        assert_eq!(
+            split_words(r#""C:\Program Files\agent.exe" --acp"#, false).unwrap(),
+            [r"C:\Program Files\agent.exe", "--acp"]
+        );
+        assert_eq!(split_words(r"my\ agent --acp", true).unwrap(), ["my agent", "--acp"]);
     }
 
     #[test]
