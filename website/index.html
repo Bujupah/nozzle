@@ -3,185 +3,261 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nozzle — what do you want to print?</title>
-    <meta name="description" content="Nozzle is a desktop app for 3D printing. Describe a part in ordinary words, check it on the print plate, and export a 3MF or STL.">
+    <title>Nozzle: describe a part, then 3D print it</title>
+    <meta name="description" content="Nozzle is a desktop app for 3D printing. Describe a part in ordinary words, check it on the print plate, change it, and export a 3MF or STL for your slicer.">
     <meta name="theme-color" content="#cfe9e2">
+    <meta property="og:title" content="Nozzle: what do you want to print?">
+    <meta property="og:description" content="Describe a part in ordinary words, check it on the print plate, and export it for your slicer. For Mac and Windows.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://bujupah.github.io/nozzle/">
+    <meta property="og:image" content="https://bujupah.github.io/nozzle/media/share.jpg">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="icon.svg">
+    <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
+    <script type="module" src="plate.js"></script>
+    <noscript><style>.live img { display: block; } .tray, .prompt, .checks, .tools, .sizes { display: none; }</style></noscript>
   </head>
   <body>
     <a class="skip" href="#top">Skip to content</a>
 
-    <div class="chrome">
-      <header class="bar">
-        <a class="brand" href="#top">
-          <img src="icon.svg" alt="">
-          <span>Nozzle</span>
-        </a>
-        <nav aria-label="On this page">
-          <a href="#session">A real part</a>
-          <a href="#made">Examples</a>
-          <a href="#features">Features</a>
-        </nav>
-        <a class="button" href="https://github.com/Bujupah/nozzle/releases">Download</a>
-      </header>
-    </div>
+    <header class="bar">
+      <a class="brand" href="#top"><img src="icon.svg" alt="" width="28" height="28">Nozzle</a>
+      <nav aria-label="On this page">
+        <a href="#session">How it works</a>
+        <a href="#bench">Print checks</a>
+        <a href="#writers">Agents and models</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <a class="source" href="https://github.com/Bujupah/nozzle">GitHub</a>
+      <a class="button" href="#download">Download</a>
+    </header>
 
     <main id="top">
       <section class="hero">
         <h1>What do you want to print?</h1>
-        <p>Nozzle is a desktop app. Describe a part in ordinary words, check it on the plate, and export a mesh for the slicer.</p>
+        <p>Say it in ordinary words. Nozzle builds the part, checks that it should print, and exports it for your slicer.</p>
         <div class="actions">
-          <a class="button large" href="https://github.com/Bujupah/nozzle/releases">Download Nozzle</a>
-          <a class="button large quiet" href="https://github.com/Bujupah/nozzle">View the source</a>
+          <a class="button large" href="#download">Download for Mac or Windows</a>
+          <a class="button large quiet" href="#session">See it make a part</a>
         </div>
-        <figure class="shot window">
-          <img src="media/open.jpg" alt="Nozzle when it opens, with an empty print plate and the prompt asking what you want to print">
-        </figure>
       </section>
 
-      <section class="stage" id="session">
-        <div class="copy">
-          <h2>Ask for a real part, then change it.</h2>
-          <p>One conversation, recorded in the app. A detailed headphone stand goes in, the part lands on the plate, then a second message lengthens the hook and cuts a cable slot.</p>
+      <section class="plate" id="plate" aria-label="Example parts on a print plate">
+        <div class="live" tabindex="0" role="img" aria-label="The chosen part on a yellow print plate. Drag, or use the arrow keys, to turn it.">
+          <img src="media/gears.jpg" alt="" loading="lazy">
         </div>
-        <figure class="shot">
-          <video src="media/session.mp4" poster="media/session.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a headphone stand being made, then changed"></video>
-        </figure>
-        <ol class="beats">
-          <li>
-            <strong>The ask</strong>
-            <span>Base 96 × 72 × 6 mm, a 118 mm upright, a hook with a lip, two holes, a cable slot, fillets, and two colours.</span>
-          </li>
-          <li>
-            <strong>The plate</strong>
-            <span>The stand appears with its sizes and the print checks beside it. Cursor then lengthens a hook that came out short.</span>
-          </li>
-          <li>
-            <strong>The change</strong>
-            <span>Make the hook 16 mm longer, and cut a second cable slot through the base.</span>
-          </li>
-        </ol>
+        <fieldset class="tray">
+          <legend>Pick something to print</legend>
+          <div class="picks">
+            <label class="pick">
+              <input type="radio" name="part" value="planter" data-say="A purple fluted planter, 90 mm wide, with a yellow drip tray" checked>
+              <img src="media/thumb-planter.png" alt="" width="200" height="200">
+              <span>Planter</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="part" value="gears" data-say="Two gears that turn together on a base, one pink and one yellow">
+              <img src="media/thumb-gears.png" alt="" width="200" height="200">
+              <span>Turning gears</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="part" value="hinged-box" data-say="A teal box with an orange lid that opens on a hinge">
+              <img src="media/thumb-hinged-box.png" alt="" width="200" height="200">
+              <span>Hinged box</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="part" value="sign" data-say="A desk sign that says HELLO, white letters on a blue base">
+              <img src="media/thumb-desk-sign.png" alt="" width="200" height="200">
+              <span>Desk sign</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="part" value="phone-stand" data-say="Phone stand 80mm wide">
+              <img src="media/thumb-phone-stand.png" alt="" width="200" height="200">
+              <span>Phone stand</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="part" value="lidded-box" data-say="60x40x30 open box with 2mm walls and a lid">
+              <img src="media/thumb-lidded-box.png" alt="" width="200" height="200">
+              <span>Box with a lid</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="part" value="bracket" data-say="L bracket 50x30x40 with 4 M4 holes">
+              <img src="media/thumb-l-bracket.png" alt="" width="200" height="200">
+              <span>Bracket</span>
+            </label>
+            <label class="pick">
+              <input type="radio" name="part" value="plate" data-say="80x50x4 plate with four M4 holes">
+              <img src="media/thumb-drilled-plate.png" alt="" width="200" height="200">
+              <span>Drilled plate</span>
+            </label>
+          </div>
+        </fieldset>
+        <div class="card checks">
+          <p class="bubble" data-prompt>A purple fluted planter, 90 mm wide, with a yellow drip tray</p>
+          <h2>Before you print</h2>
+          <dl>
+            <div><dt>Overall</dt><dd data-fact="size"></dd></div>
+            <div><dt>Solid PLA</dt><dd data-fact="weight"></dd></div>
+            <div><dt>Thinnest wall</dt><dd data-fact="wall"></dd></div>
+            <div><dt>Watertight</dt><dd data-fact="watertight"></dd></div>
+            <div><dt>Supports</dt><dd data-fact="supports"></dd></div>
+          </dl>
+          <button class="button quiet" type="button" data-again>Print it again</button>
+        </div>
+        <p class="hint">Real parts from Nozzle’s builder. Drag the plate to turn it.</p>
       </section>
 
-      <section class="stage" id="make">
-        <div class="copy">
-          <h2>Start from an example.</h2>
-          <p>Choose the phone stand, or type the size you need. The part lands on the plate with the checks beside it.</p>
+      <section class="wide" id="session">
+        <div class="intro">
+          <h2>One conversation, start to finish</h2>
+          <p>This is the app, sped up. Someone asks for a headphone stand, and the agent catches its own mistake before they ask for a change.</p>
         </div>
-        <figure class="shot">
-          <video src="media/make.mp4" poster="media/make.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a phone stand being made from an example"></video>
-        </figure>
-      </section>
-
-      <section class="stage">
-        <div class="copy">
-          <h2>Change a size. The part follows.</h2>
-          <p>The numbers on the right belong to the part. Change the width from 80 mm to 100 mm, and Nozzle rebuilds it.</p>
-        </div>
-        <figure class="shot">
-          <video src="media/resize.mp4" poster="media/resize.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a phone stand being rebuilt after a size change"></video>
-        </figure>
-      </section>
-
-      <section class="stage">
-        <div class="copy">
-          <h2>Point at the place to change.</h2>
-          <p>Mark a surface, then say what should be different there. The mark stays on the part while you write.</p>
-        </div>
-        <figure class="shot">
-          <video src="media/point.mp4" poster="media/point.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Recording of a mark on the part, then a change at that place"></video>
-        </figure>
-      </section>
-
-      <section class="block" id="made">
-        <h2>Parts people actually print.</h2>
-        <p class="lead">A phone case, gears that turn together, a part taken from an assembly drawing. Each one stays editable after it is made.</p>
-        <div class="gallery">
-          <figure>
-            <img src="media/phone-case.jpg" alt="A pink two-part phone case on the print plate">
-            <figcaption>A phone case, split so the back and the front can print apart.</figcaption>
+        <div class="recording">
+          <ol class="chapters">
+            <li><button type="button" data-at="0"><strong>Describe it</strong><span>Sizes, holes, colours, and which side goes on the plate.</span></button></li>
+            <li><button type="button" data-at="13.5"><strong>See it on the plate</strong><span>Version 1 arrives with its sizes and print checks.</span></button></li>
+            <li><button type="button" data-at="23"><strong>It checks its work</strong><span>The hook came out 50 mm long, not 58. The agent fixes it.</span></button></li>
+            <li><button type="button" data-at="31"><strong>Ask for a change</strong><span>A longer hook, and a second cable slot in the base.</span></button></li>
+            <li><button type="button" data-at="39.5"><strong>Keep every version</strong><span>Version 3 is ready. The first two are still there to compare.</span></button></li>
+          </ol>
+          <figure class="screen">
+            <video src="media/session.mp4" poster="media/session.jpg" width="1440" height="900" muted loop playsinline preload="metadata" aria-label="Recording of a headphone stand being made in Nozzle, then changed"></video>
+            <button class="pause" type="button">Play</button>
           </figure>
-          <figure>
-            <img src="media/mechanical.jpg" alt="A pink gear and a yellow gear on a base">
-            <figcaption>Two gears on a base, ready to turn together.</figcaption>
+        </div>
+      </section>
+
+      <section class="wide bench" id="bench">
+        <div class="intro">
+          <h2>Find the problem before the printer does</h2>
+          <p>Nozzle measures every part it builds. Make the hook longer, then turn on Overhangs to look underneath at what would print over thin air.</p>
+        </div>
+        <div class="table">
+          <div class="live" tabindex="0" role="img" aria-label="A headphone stand on the print plate. Drag, or use the arrow keys, to turn it.">
+            <img src="media/case.jpg" alt="" loading="lazy">
+          </div>
+          <div class="tools">
+            <label><input type="checkbox" id="overhangs">Overhangs</label>
+            <label><input type="checkbox" id="section">Section</label>
+          </div>
+          <div class="card sizes">
+            <h3>Sizes</h3>
+            <label class="slider" for="hook"><span>Hook length</span><output for="hook">58 mm</output></label>
+            <input type="range" id="hook" min="42" max="90" step="8" value="58">
+            <fieldset class="colours">
+              <legend>Base colour</legend>
+              <label><input type="radio" name="colour" value="#1b4d3e" checked><span style="--c:#1b4d3e">Green</span></label>
+              <label><input type="radio" name="colour" value="#f472b6"><span style="--c:#f472b6">Pink</span></label>
+              <label><input type="radio" name="colour" value="#3b6ef5"><span style="--c:#3b6ef5">Blue</span></label>
+              <label><input type="radio" name="colour" value="#ff7a3d"><span style="--c:#ff7a3d">Orange</span></label>
+            </fieldset>
+            <h3>Before you print</h3>
+            <dl>
+              <div><dt>Overall</dt><dd data-fact="size"></dd></div>
+              <div><dt>Solid PLA</dt><dd data-fact="weight"></dd></div>
+              <div><dt>Overhang</dt><dd data-fact="overhang"></dd></div>
+              <div><dt>Supports</dt><dd data-fact="supports"></dd></div>
+            </dl>
+          </div>
+        </div>
+        <dl class="meanings">
+          <div><dt>Overhangs</dt><dd>Red marks the places that lean out too far to print without support.</dd></div>
+          <div><dt>Thinnest wall</dt><dd>The narrowest spot on the part, so nothing comes out too thin to hold.</dd></div>
+          <div><dt>Watertight</dt><dd>A closed mesh with no gaps, which is what a slicer needs.</dd></div>
+          <div><dt>Fits the bed</dt><dd>Checked against your printer. Bambu Lab, Prusa, and Ender sizes are built in, or type your own.</dd></div>
+        </dl>
+      </section>
+
+      <section class="wide" id="ask">
+        <div class="intro">
+          <h2>Three ways to ask</h2>
+          <p>With an agent or a model, words are only one of them.</p>
+        </div>
+        <div class="ways">
+          <figure class="way words">
+            <div class="picture">
+              <img src="media/case.jpg" alt="A pink phone case in two pieces on the print plate" width="1000" height="735" loading="lazy">
+              <p class="bubble">Create a phone case</p>
+            </div>
+            <figcaption><h3>Say it</h3>Start loose, then keep talking. This phone case took four versions, and all four stay in the chat.</figcaption>
           </figure>
-          <figure>
-            <img src="media/assembly-drawing.jpg" alt="A slotted part made from a drawing, standing on the print plate">
-            <figcaption>A slotted part made from a drawing dropped into the prompt.</figcaption>
+          <figure class="way">
+            <div class="picture">
+              <img src="media/fork.jpg" alt="A tall fork end with a cross hole, standing on the print plate" width="1000" height="819" loading="lazy">
+              <div class="bubble with-picture"><img src="media/drawing.jpg" alt="The technical drawing the part was made from" width="262" height="262" loading="lazy">Implement that design.</div>
+            </div>
+            <figcaption><h3>Show it</h3>Drop in a photo, a drawing, a 3MF, or an STL. This fork end was read from its technical drawing.</figcaption>
+          </figure>
+          <figure class="way">
+            <div class="picture">
+              <video src="media/point.mp4" poster="media/point.jpg" width="1280" height="800" muted loop playsinline preload="metadata" aria-label="Recording of a face on a phone stand being marked"></video>
+            </div>
+            <figcaption><h3>Point at it</h3>Click a face, a part, or an area, then say what should change there. Up to four marks go with a message.</figcaption>
           </figure>
         </div>
       </section>
 
-      <section class="block" id="features">
-        <h2>What you can do with it.</h2>
-        <p class="lead">The plate is the workbench. The conversation is how you change the part.</p>
-        <ul class="features">
-          <li><strong>Watch it being written</strong><span>While the source is still coming in, Nozzle builds what is finished and shows the part growing.</span></li>
-          <li><strong>Check it before you print</strong><span>Size, wall thickness, overhangs, and whether it fits the bed sit beside the model.</span></li>
-          <li><strong>Colour and assemblies</strong><span>Colours go into the 3MF. Parts that fit together can be shown assembled, and a motion can be played.</span></li>
-          <li><strong>Pictures and files</strong><span>Drop a drawing, a photo, a 3MF, or an STL. An empty plate opens the model. A conversation attaches it.</span></li>
-          <li><strong>Measure, cut, and look</strong><span>Measure between two points, cut the part open, and turn on the overhangs that need support.</span></li>
-          <li><strong>Export for the slicer</strong><span>Save a 3MF when the colours matter, or an STL when they do not.</span></li>
-        </ul>
-      </section>
-
-      <section class="block" id="writers">
-        <h2>Choose who writes the part.</h2>
-        <p class="lead">The prompt stays the same. You pick the writer next to Make it.</p>
-        <div class="writers">
-          <article>
-            <h3>An agent on your computer</h3>
-            <p>Claude Code, Codex, Cursor, or Kimi, using the login you already have. Settings can add another ACP client by the command that starts it.</p>
-          </article>
-          <article>
-            <h3>A model with an API key</h3>
-            <p>OpenAI, Anthropic, Gemini, OpenRouter, and other OpenAI-compatible services. The key stays in the system keychain.</p>
-          </article>
-          <article>
-            <h3>Built-in rules</h3>
-            <p>No account and no key. These know boxes, plates, brackets, phone stands, and the other simple shapes.</p>
-          </article>
+      <section class="wide" id="writers">
+        <div class="intro">
+          <h2>Pick who writes the part</h2>
+          <p>You choose next to the prompt. An agent or a model writes OpenSCAD, and Nozzle builds and measures it on your computer.</p>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Comparison of who can write a part">
+          <table>
+            <thead>
+              <tr><td></td><th scope="col">Built-in rules</th><th scope="col">An agent you already use</th><th scope="col">A model with an API key</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">What you need</th><td>Nothing. No account, no key.</td><td>Claude Code, Codex, Cursor, or Kimi, signed in on your computer</td><td>A key, or a local model in Ollama or LM Studio</td></tr>
+              <tr><th scope="row">What it makes</th><td>Boxes, lids, plates, tubes, cups, washers, brackets, phone stands, and other simple shapes</td><td>Your own designs, including parts that fit together or move</td><td>Your own designs, including parts that fit together or move</td></tr>
+              <tr><th scope="row">Pictures, files, and pointing</th><td>No</td><td>Yes</td><td>Yes, if the model accepts images</td></tr>
+              <tr><th scope="row">More choices</th><td>Nothing to choose. The part is there right away.</td><td>Add another ACP client by its command, such as <code>gemini --acp</code></td><td>OpenAI, Anthropic, Gemini, OpenRouter, xAI, Mistral, DeepSeek, Groq, or any OpenAI-compatible address</td></tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <section class="close">
-        <h2>Get the app.</h2>
-        <p>Builds are on the releases page. They are not signed yet, so macOS and Windows will warn you the first time you open one.</p>
-        <div class="actions">
-          <a class="button large" href="https://github.com/Bujupah/nozzle/releases">Download for Mac or Windows</a>
-          <a class="button large quiet" href="https://github.com/Bujupah/nozzle#build-from-source">Build from source</a>
+      <section class="wide questions" id="questions">
+        <h2>Good to know</h2>
+        <div class="answers">
+          <details open><summary>Do I need to know CAD?</summary><p>No. You describe the part and change it with words or with the size fields. If you do know OpenSCAD, the source is there with every part.</p></details>
+          <details><summary>Will it work with my printer?</summary><p>Nozzle does not talk to the printer. It exports a 3MF, which keeps the colours, or an STL, and you open that in the slicer you already use.</p></details>
+          <details><summary>Can parts have moving pieces?</summary><p>Yes, when an agent or a model writes them. You can see the pieces laid out for printing or put together, play the motion, and see whether anything collides. Nozzle does not simulate forces or friction.</p></details>
+          <details><summary>What can an agent see on my computer?</summary><p>Nozzle runs it in an empty folder, gives it no file or terminal access, and refuses the permissions it asks for. Your message, and any pictures or marks you add, go to the agent or model you chose.</p></details>
+          <details><summary>Where does my API key go?</summary><p>Into your system keychain, not into the project.</p></details>
+          <details><summary>Is there a Linux or Intel Mac version?</summary><p>Not as a download yet. The builds are for Apple silicon Macs and 64-bit Windows. The code is public, so you can try <a href="https://github.com/Bujupah/nozzle#build-from-source">building it from source</a>.</p></details>
         </div>
       </section>
 
-      <p class="foot">Nozzle is open source. <a href="https://github.com/Bujupah/nozzle">github.com/Bujupah/nozzle</a></p>
+      <section class="download" id="download">
+        <div class="sheet">
+          <h2>Put something on the plate</h2>
+          <div class="gets">
+            <article class="card">
+              <h3>Mac</h3>
+              <p>For Apple silicon. A 4.4 MB disk image.</p>
+              <a class="button large" href="https://github.com/Bujupah/nozzle/releases/download/v0.0.1/Nozzle_0.1.0_aarch64.dmg">Download for Mac</a>
+              <p class="first">Drag Nozzle to Applications. The first time, right-click it and choose Open.</p>
+            </article>
+            <article class="card">
+              <h3>Windows</h3>
+              <p>For 64-bit Windows. A 3.9 MB installer.</p>
+              <a class="button large" href="https://github.com/Bujupah/nozzle/releases/download/v0.0.1/Nozzle_0.1.0_x64-setup.exe">Download for Windows</a>
+              <p class="first">Needs WebView2, which Windows 11 already has.</p>
+            </article>
+          </div>
+          <p class="early">This is an early release and is not signed yet, so your computer will warn you the first time you open it.</p>
+          <p class="tab"><a href="https://github.com/Bujupah/nozzle/releases">All releases</a></p>
+        </div>
+      </section>
     </main>
-    <script>
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const videos = [...document.querySelectorAll("video")];
 
-      videos.forEach((video) => {
-        video.addEventListener("click", () => {
-          if (video.paused) video.play().catch(() => {});
-          else video.pause();
-        });
-      });
+    <footer>
+      <a class="brand" href="#top"><img src="icon.svg" alt="" width="24" height="24">Nozzle</a>
+      <a href="https://github.com/Bujupah/nozzle">Source code</a>
+      <a href="https://github.com/Bujupah/nozzle/issues">Report a problem</a>
+    </footer>
 
-      if (reduce.matches) {
-        videos.forEach((video) => {
-          video.removeAttribute("autoplay");
-          video.pause();
-        });
-      } else {
-        const watch = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            const video = entry.target;
-            if (entry.isIntersecting) video.play().catch(() => {});
-            else video.pause();
-          }
-        }, { threshold: 0.2 });
-        videos.forEach((video) => watch.observe(video));
-      }
-    </script>
+    <script src="page.js"></script>
   </body>
 </html>
